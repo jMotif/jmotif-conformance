@@ -1,0 +1,16 @@
+{
+  "id": "sequitur_paper",
+  "sax_string_file": "datasets/repair_paper.txt",
+  "operation": "sequitur",
+  "params": {},
+  "expect": {
+    "r0_rule_string": "R1 xxx R1",
+    "rules": [
+      {"rule_id": 1, "expanded_rule_string": "abc abc cba cba bac"}
+    ],
+    "decompress_equals_input": true,
+    "r0_no_repeated_digram": true
+  },
+  "aligned": ["java"],
+  "generated_by": "jMotif/GI 50b30ae (Sequitur is Java-only; single-impl tier A)"
+}

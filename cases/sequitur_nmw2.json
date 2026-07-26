@@ -1,0 +1,17 @@
+{
+  "id": "sequitur_nmw2",
+  "sax_string_file": "datasets/sequitur_nmw2.txt",
+  "operation": "sequitur",
+  "params": {},
+  "expect": {
+    "r0_rule_string": "R1 R1",
+    "rules": [
+      {"rule_id": 1, "expanded_rule_string": "a b c d b c"},
+      {"rule_id": 2, "expanded_rule_string": "b c"}
+    ],
+    "decompress_equals_input": true,
+    "r0_no_repeated_digram": true
+  },
+  "aligned": ["java"],
+  "generated_by": "jMotif/GI 50b30ae (Nevill-Manning & Witten paper grammar; Java-only)"
+}

@@ -11,6 +11,7 @@ import net.seninp.gi.logic.GrammarRuleRecord;
 import net.seninp.gi.logic.GrammarRules;
 import net.seninp.gi.repair.RePairFactory;
 import net.seninp.gi.repair.RePairGrammar;
+import net.seninp.gi.sequitur.SequiturFactory;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
@@ -100,6 +101,13 @@ public class ConformanceRunner {
         String saxString = loadSaxString(Paths.get(repoRoot, saxStringFile));
         printRepairResult(saxString, repair(saxString));
         break;
+      case "sequitur":
+        if (saxStringFile == null) {
+          throw new IllegalArgumentException("--sax-string-file is required");
+        }
+        String sequiturInput = loadSaxString(Paths.get(repoRoot, saxStringFile));
+        printRepairResult(sequiturInput, sequitur(sequiturInput));
+        break;
       case "discord_bruteforce":
       case "discord_hotsax":
       case "sax_via_window":
@@ -131,6 +139,11 @@ public class ConformanceRunner {
     RePairGrammar grammar = RePairFactory.buildGrammar(saxString);
     grammar.expandRules();
     return grammar.toGrammarRulesData();
+  }
+
+  private static GrammarRules sequitur(String saxString) throws Exception {
+    // same GrammarRules output type as the RePair path, so the emitter is shared
+    return SequiturFactory.runSequitur(saxString).toGrammarRulesData();
   }
 
   private static double[] loadSeries(Path path, int start, Integer end) throws IOException, SAXException {

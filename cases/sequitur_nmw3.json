@@ -1,0 +1,19 @@
+{
+  "id": "sequitur_nmw3",
+  "sax_string_file": "datasets/sequitur_nmw3.txt",
+  "operation": "sequitur",
+  "params": {},
+  "expect": {
+    "r0_rule_string": "R1 R2 R3 R4 R4 f",
+    "rules": [
+      {"rule_id": 1, "expanded_rule_string": "a b"},
+      {"rule_id": 2, "expanded_rule_string": "a b c"},
+      {"rule_id": 3, "expanded_rule_string": "a b c d"},
+      {"rule_id": 4, "expanded_rule_string": "a b c d e"}
+    ],
+    "decompress_equals_input": true,
+    "r0_no_repeated_digram": true
+  },
+  "aligned": ["java"],
+  "generated_by": "jMotif/GI 50b30ae (Nevill-Manning & Witten paper grammar; Java-only)"
+}

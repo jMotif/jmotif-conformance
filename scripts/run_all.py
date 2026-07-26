@@ -111,7 +111,7 @@ def java_args(case: dict, root: Path) -> list[str]:
         "--repo-root",
         str(root),
     ]
-    if case["operation"] == "repair":
+    if case["operation"] in {"repair", "sequitur"}:
         args.extend(["--sax-string-file", case["sax_string_file"]])
         return args
 

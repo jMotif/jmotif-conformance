@@ -4,6 +4,14 @@ All notable changes to jmotif-conformance are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Sequitur conformance cases** (`sequitur_paper`, `sequitur_nmw2`, `sequitur_nmw3`) —
+  Java-only tier A (`"aligned": ["java"]`; Sequitur has no Python/R implementation).
+  `ConformanceRunner` gains a `sequitur` operation reusing the RePair result emitter
+  (same `GrammarRules` output type); goldens are the Nevill-Manning & Witten paper
+  grammars + the shared `repair_paper` string, with round-trip and no-repeated-digram
+  invariants. Pins behavior ahead of the GI Sequitur de-static refactor.
+
 ### Changed
 - **`bootstrap.sh` no longer touches sibling working repos.** Pinned refs are checked out
   into dedicated clones under `.build/checkouts/` (seeded from a sibling repo when present,
