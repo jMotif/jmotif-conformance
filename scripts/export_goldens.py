@@ -17,7 +17,11 @@ from run_case import run_case  # noqa: E402
 
 
 def main() -> int:
-    for case_path in sorted((repo_root() / "cases").glob("*.json")):
+    case_paths = [
+        p for p in sorted((repo_root() / "cases").glob("*.json"))
+        if not p.name.startswith("bench_")
+    ]
+    for case_path in case_paths:
         case = load_case(case_path)
         result = run_case(case)
         if "discords" in result:
