@@ -4,6 +4,17 @@ All notable changes to jmotif-conformance are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **`bootstrap.sh` no longer touches sibling working repos.** Pinned refs are checked out
+  into dedicated clones under `.build/checkouts/` (seeded from a sibling repo when present,
+  so nothing re-downloads). Previously it checked out the pins *in-place* in `../SAX`,
+  `../GI`, etc., leaving them on detached HEADs and failing on any uncommitted work.
+  Override per repo with `<NAME>_DIR` if building against a working checkout is intended.
+- **Tag fetches use `--force`** so a re-cut upstream release tag no longer aborts bootstrap
+  against a stale local tag.
+- **saxpy always installs into `.build/python-venv`** on both the `uv` and stock-venv paths
+  (the `uv` path previously assumed a venv inside the saxpy checkout).
+
 Cross-language golden-test harness for the jMotif SAX stack (Java, R, Python). No versioned
 releases yet — the repo tracks `master` and pins upstream implementations in CI.
 
