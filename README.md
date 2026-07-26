@@ -48,6 +48,50 @@ Ratios **below 1.0×** (shown as “faster”) mean RRA had lower wall-clock on 
 
 Mirror on the [GrammarViz anomaly tutorial §2.4](https://grammarviz2.github.io/grammarviz2_site/anomaly/experience-a2/#24-wall-clock-scaling-rra-vs-hot-sax).
 
+## Sequitur vs Re-Pair as RRA grammar backends (benchmark)
+
+Informative comparison of the two GI algorithms as grammar backends for RRA — **not** a
+conformance check. Both algorithms consume the **identical single-threaded SAX
+discretization** per cell, so differences are attributable to grammar induction alone.
+Driver: [`drivers/java/SequiturVsRepairBench.java`](drivers/java/SequiturVsRepairBench.java)
+(compile against a GrammarViz fat jar + GI classes, like `RRAvsHotsaxBench`; `--dataset`,
+optional `--tile-length`). Long real series live in `grammarviz2_src/data/` — copy them under
+a `datasets/` dir and point `--repo-root` at its parent.
+
+<!-- bench-sequitur-repair:start -->
+_Measured 2026-07-26 on Apple Silicon, JDK 21, GI master (post de-static refactor `21b8ca9`),
+grid `w×p×a ∈ {100,120,160,200}×{4,6,8}×{4,6}` (6 cells), `k=3`, `seed=0`, NR=`EXACT`, z=`0.01`.
+Full per-cell JSON in the bench output; summary below is the grid trend, not a single cell._
+
+**Grammar inference wall-clock (the consistent Sequitur win — grows with series length)**
+
+| Series | `n` | Sequitur infer | Re-Pair infer | speedup |
+|--------|-----|---------------|---------------|---------|
+| mitdbx_108 (ECG) | 21,600 | 5–17 ms | 10–41 ms | ~2–6× |
+| dutch_power_demand | 35,039 | 11–31 ms | 22–100 ms | ~2–6× |
+| ap1 (smooth AP) | 100,001 | 0–3 ms | 1–4 ms | — (tiny grammars) |
+| usgs_james_river | 245,839 | 24–149 ms | 127–989 ms | ~4–7× |
+| 318_signal1 (physio) | 586,086 | 0.1–2.3 s | 0.4–11.4 s | ~3–5× |
+
+**Grammar shape.** On real (non-tiled) series **Re-Pair is consistently more compact**:
+Sequitur emits ~1.2–1.5× more rules at a comparable size proxy, in a flatter hierarchy.
+(On drift-tiled periodic data this inverts — Sequitur captures long exact repeats with far
+fewer rules — so tiled benchmarks overstate Sequitur's compactness.)
+
+**Downstream RRA.** Mixed: on the largest series RRA over Re-Pair's more compact grammar is
+often faster (318_signal1 `w=200`: 17.1 s vs 29.8 s), which can erase Sequitur's inference
+win end-to-end; on mid-size series the backends are comparable. **Top-1 discord positions
+disagree between backends in nearly every cell** (both usually land in the same anomalous
+neighborhood, e.g. mitdbx ~10,050–11,160). Grammar choice is a real RRA hyper-parameter, not
+an implementation detail — discord-quality scoring against annotated ground truth is the
+natural follow-up before preferring either.
+
+**Parallel sweeps.** Sequitur inferences parallelize cleanly since the de-static refactor
+(isolated `SequiturGrammar` contexts): 6-thread sweep of the grid runs **~2.4–3.5× faster**
+than sequential on every series tested.
+<!-- bench-sequitur-repair:end -->
+
+
 ## Conventions
 
 These cases assume the 2.0.0 alignment rules:

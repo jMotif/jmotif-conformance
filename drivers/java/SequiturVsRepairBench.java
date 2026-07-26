@@ -122,9 +122,27 @@ public class SequiturVsRepairBench {
         + ",\"top_pos\":" + s.topPos + ",\"top_nn\":" + s.topNn + "}";
   }
 
+  /** Tiles a series to the requested length with a tiny per-copy drift (same recipe as
+   * RRAvsHotsaxBench) — keeps discords non-trivial while scaling the workload. */
+  static double[] tile(double[] base, int tileLength) {
+    if (tileLength <= base.length) {
+      return base;
+    }
+    double[] out = new double[tileLength];
+    double drift = 0.0;
+    for (int i = 0; i < tileLength; i++) {
+      if (i > 0 && i % base.length == 0) {
+        drift += 1e-4 * (i / base.length);
+      }
+      out[i] = base[i % base.length] + drift;
+    }
+    return out;
+  }
+
   public static void main(String[] args) throws Exception {
     Path repoRoot = Paths.get(".").toAbsolutePath().normalize();
     String dataset = "ecg0606_1.csv";
+    Integer tileLength = null;
     for (int i = 0; i < args.length; i++) {
       switch (args[i]) {
         case "--repo-root":
@@ -133,12 +151,18 @@ public class SequiturVsRepairBench {
         case "--dataset":
           dataset = args[++i];
           break;
+        case "--tile-length":
+          tileLength = Integer.parseInt(args[++i]);
+          break;
         default:
           throw new IllegalArgumentException("unknown flag: " + args[i]);
       }
     }
     series = TSProcessor.readFileColumn(
         repoRoot.resolve("datasets").resolve(dataset).toString(), 0, 0);
+    if (tileLength != null) {
+      series = tile(series, tileLength);
+    }
 
     int[][] grid = { { 100, 4, 4 }, { 120, 4, 4 }, { 100, 6, 4 }, { 120, 6, 6 }, { 160, 8, 4 },
         { 200, 8, 6 } };

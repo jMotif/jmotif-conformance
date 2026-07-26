@@ -5,6 +5,14 @@ All notable changes to jmotif-conformance are documented here.
 ## [Unreleased]
 
 ### Added
+- **Sequitur-vs-Re-Pair RRA-backend benchmark** (`drivers/java/SequiturVsRepairBench.java`,
+  README section with findings): identical SAX input to both algorithms; grammar shape,
+  inference wall-clock, RRA top discord, and a parallel-sweep timing per cell; optional
+  `--tile-length` (drift-tiling as in `RRAvsHotsaxBench`). Measured across five real series
+  (21k–586k points) + tiled ecg0606: Sequitur infers ~2–7× faster (gap grows with length),
+  Re-Pair grammars are more compact on real data (tiling inverts this — beware), RRA top
+  discords disagree between backends in nearly every cell, and de-static Sequitur sweeps
+  parallelize ~3× on 6 threads.
 - **Sequitur conformance cases** (`sequitur_paper`, `sequitur_nmw2`, `sequitur_nmw3`) —
   Java-only tier A (`"aligned": ["java"]`; Sequitur has no Python/R implementation).
   `ConformanceRunner` gains a `sequitur` operation reusing the RePair result emitter
