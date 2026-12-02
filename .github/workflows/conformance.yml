@@ -15,6 +15,14 @@ permissions:
 jobs:
   cross-lang:
     runs-on: ubuntu-latest
+    env:
+      # bootstrap.sh runs mvn on several projects; retry Maven Central 429/503
+      # instead of failing (same settings as the libraries' .mvn/maven.config).
+      MAVEN_ARGS: >-
+        -Daether.connector.http.retryHandler.count=6
+        -Daether.connector.http.retryHandler.interval=10000
+        -Daether.connector.http.retryHandler.intervalMax=120000
+        -Daether.connector.http.retryHandler.serviceUnavailable=429,503
     steps:
       - name: Checkout conformance
         uses: actions/checkout@v4
