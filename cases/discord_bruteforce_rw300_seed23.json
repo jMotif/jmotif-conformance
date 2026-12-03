@@ -1,0 +1,36 @@
+{
+  "id": "discord_bruteforce_rw300_seed23",
+  "series": "datasets/rw300_seed23.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 30,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 221,
+        "nn_distance": 5.6821423521009375
+      },
+      {
+        "position": 16,
+        "nn_distance": 4.931318727373535
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Last-window edge case: the last window is the top discord's true nearest neighbour. Series: numpy default_rng(23).standard_normal(300).cumsum(); last window starts at 270.",
+  "generated_by": "saxpy export_goldens.py"
+}
