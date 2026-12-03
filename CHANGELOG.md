@@ -5,6 +5,11 @@ All notable changes to jmotif-conformance are documented here.
 ## [Unreleased]
 
 ### Added
+- **Last-window discord cases** (tier A, `discord_hotsax` + `discord_bruteforce` on
+  `datasets/rw300_seed{23,30,64}.csv`, w=30, paa=4, a=4, k=2; saxpy goldens): the exact
+  answer depends on the last window (start `n - w`) or on the `|i - j| < w` exclusion
+  zone. Java and R skipped the last window; at the previous pins 8 of the 18 new checks
+  fail, at the fix-branch pins all 65 checks pass.
 - **Sequitur-vs-Re-Pair RRA-backend benchmark** (`drivers/java/SequiturVsRepairBench.java`,
   README section with findings): identical SAX input to both algorithms; grammar shape,
   inference wall-clock, RRA top discord, and a parallel-sweep timing per cell; optional
