@@ -120,7 +120,8 @@ pruned-RRA CLI path.
 
 ## Conventions
 
-The cases assume the alignment rules introduced in the 2.0.0 releases:
+The cases assume the alignment rules introduced in jmotif-sax 2.0.0, saxpy 2.0.0, and
+jmotif (R) 1.3.0:
 
 - z-normalization uses the **population** standard deviation (divide by `n`)
 - PAA uses fractional segment boundaries
@@ -168,7 +169,7 @@ every row below. That includes the tiled 50k and 100k series, where RRA was fast
 jmotif-sax 2.0.2 (0.23× and 0.37× in the July 2026 tables). RRA still computes far fewer
 distances (see the distance-call table in the
 [GrammarViz README](https://github.com/GrammarViz2/grammarviz2_src#readme)), and the gap is
-smallest at `n = 50,000`. The RRA span cache (grammarviz2_src#74) made no measurable difference
+smallest at `n = 50,000`. The RRA span cache ([grammarviz2_src#74](https://github.com/GrammarViz2/grammarviz2_src/pull/74)) made no measurable difference
 here: the RRA columns were the same within run-to-run noise before and after it. The outcome
 still depends on `(window, PAA, alphabet)`, the hardware, and how well the SAX string
 compresses. These tables were measured on an AMD Ryzen 9 5950X, one run per row, at the
