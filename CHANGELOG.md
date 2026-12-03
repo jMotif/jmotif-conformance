@@ -4,6 +4,16 @@ All notable changes to jmotif-conformance are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **`bootstrap.sh` no longer writes to `~/.m2`.** It ran `mvn install` on the pinned
+  checkouts there, under the version each pom declares. jmotif-sax master still declared
+  2.0.2, so it replaced the real 2.0.2 for every later build on the machine. Maven now uses
+  `.build/m2`.
+- **The Java driver runs the pinned jmotif-sax.** Its classpath was jmotif-gi's, so it ran
+  the jmotif-sax jmotif-gi declares (2.0.2 for jmotif-gi 2.1.0). A polluted `~/.m2` hid
+  this. In clean CI at the release pins, the rw300 last-window cases failed for Java. The
+  bootstrap log now states which jmotif-sax the driver, GrammarViz and SAX-VSM run.
+
 ### Added
 - **Last-window discord cases** (tier A, `discord_hotsax` + `discord_bruteforce` on
   `datasets/rw300_seed{23,30,64}.csv`, w=30, paa=4, a=4, k=2; saxpy goldens): the exact

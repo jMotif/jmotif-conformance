@@ -33,8 +33,14 @@ cd jmotif-conformance
 `../SAX` or `../saxpy`, when present, seeds the clone so nothing is downloaded twice. To build
 against a working checkout on purpose, set `<NAME>_DIR` (for example `JMOTIF_JAVA_DIR`) in
 the environment or in `scripts/pin_versions.env`. The script installs jmotif-sax and
-jmotif-gi into your local Maven repository, R packages into `.build/r-library`, and saxpy
-into `.build/python-venv`, and writes the resulting paths to `scripts/.env.local`.
+jmotif-gi into its own Maven repository, `.build/m2` (never `~/.m2`), R packages into
+`.build/r-library`, and saxpy into `.build/python-venv`, and writes the resulting paths to
+`scripts/.env.local`.
+
+The Java driver runs the pinned jmotif-sax even when jmotif-gi declares another version.
+GrammarViz and SAX-VSM run the jmotif-sax their fat jars bundle: the pinned build when the
+declared version matches the pinned one, otherwise that version's Central release. The
+bootstrap log lists which one each uses.
 
 Run a single implementation or case:
 
