@@ -33,8 +33,14 @@ cd jmotif-conformance
 `../SAX` or `../saxpy`, when present, seeds the clone so nothing is downloaded twice. To build
 against a working checkout on purpose, set `<NAME>_DIR` (for example `JMOTIF_JAVA_DIR`) in
 the environment or in `scripts/pin_versions.env`. The script installs jmotif-sax and
-jmotif-gi into your local Maven repository, R packages into `.build/r-library`, and saxpy
-into `.build/python-venv`, and writes the resulting paths to `scripts/.env.local`.
+jmotif-gi into its own Maven repository, `.build/m2` (never `~/.m2`), R packages into
+`.build/r-library`, and saxpy into `.build/python-venv`, and writes the resulting paths to
+`scripts/.env.local`.
+
+The Java driver runs the pinned jmotif-sax even when jmotif-gi declares another version.
+GrammarViz and SAX-VSM run the jmotif-sax their fat jars bundle: the pinned build when the
+declared version matches the pinned one, otherwise that version's Central release. The
+bootstrap log lists which one each uses.
 
 Run a single implementation or case:
 
@@ -154,33 +160,40 @@ in [`cases/bench_rra_hotsax.json`](cases/bench_rra_hotsax.json). The long tiled 
 `chfdbchf15_1.csv` with a small per-cycle drift so the cycles are not exact clones
 (verbatim tiling can stall HOT-SAX).
 
-**What drives the crossover.** HOT-SAX prunes with SAX-word frequencies but still
+**What drives the result.** HOT-SAX prunes with SAX-word frequencies but still
 traverses the full word index. RRA pays upfront for parallel SAX, RePair, and rule-interval
-construction, then evaluates fewer variable-length grammar-rule candidates. On short series
-that fixed cost dominates wall-clock, so the ecg0606 rows below favor HOT-SAX. On the tiled
-long rows (`n ≥ 50k`), RRA is clearly faster. Between those extremes the outcome depends on
-`(window, PAA, alphabet)`, the hardware, and how well the SAX string compresses: at
-`n ≈ 15k` either algorithm can be faster on ECG-like data, as the chfdbchf15 row shows.
+construction, then evaluates fewer variable-length grammar-rule candidates. jmotif-sax 2.0.3
+made each HOT-SAX distance about 3× cheaper, and since then HOT-SAX has the lower wall-clock on
+every row below. That includes the tiled 50k and 100k series, where RRA was faster with
+jmotif-sax 2.0.2 (0.23× and 0.37× in the July 2026 tables). RRA still computes far fewer
+distances (see the distance-call table in the
+[GrammarViz README](https://github.com/GrammarViz2/grammarviz2_src#readme)), and the gap is
+smallest at `n = 50,000`. The RRA span cache (grammarviz2_src#74) made no measurable difference
+here: the RRA columns were the same within run-to-run noise before and after it. The outcome
+still depends on `(window, PAA, alphabet)`, the hardware, and how well the SAX string
+compresses. These tables were measured on an AMD Ryzen 9 5950X, one run per row, at the
+commits just before the jmotif-sax 2.0.3 and GrammarViz 3.0.6 releases; the release commits
+change only version numbers and docs.
 
 <!-- bench-rra-hotsax:start -->
-_Generated 2026-07-23 09:00 UTC by `./scripts/bench_rra_hotsax.sh --update-readme` (GrammarViz `grammarviz2_src`, jmotif-sax `jmotif-java`, `k=1`, `seed=0`, NR=`NONE`, z=`0.01`)._
+_Generated 2026-12-03 16:45 UTC by `./scripts/bench_rra_hotsax.sh --update-readme` (GrammarViz `grammarviz2_src`, jmotif-sax `jmotif-java`, `k=1`, `seed=0`, NR=`NONE`, z=`0.01`)._
 
 **Short series (ecg0606, `n = 2,299`)**
 
 | Parameters | HOT-SAX | RRA | RRA / HOT-SAX |
 |------------|---------|-----|---------------|
-| `w=120, p=4, a=4` | 50 ms | 76 ms | 1.52× slower |
-| `w=100, p=4, a=4` | 45 ms | 77 ms | 1.71× slower |
-| `w=150, p=7, a=4` | 91 ms | 82 ms | **0.90× faster** |
+| `w=120, p=4, a=4` | 39 ms | 146 ms | 3.74× slower |
+| `w=100, p=4, a=4` | 39 ms | 135 ms | 3.46× slower |
+| `w=150, p=7, a=4` | 50 ms | 142 ms | 2.84× slower |
 
 **Longer ECG-like series (`w=100, p=4, a=4`)**
 
 | Series | `n` | HOT-SAX | RRA | RRA / HOT-SAX |
 |--------|-----|---------|-----|---------------|
-| ecg0606 baseline | 2,299 | 43 ms | 82 ms | 1.91× slower |
-| chfdbchf15 | 15,000 | 235 ms | 317 ms | 1.35× slower |
-| chfdb tiled+drift 50k | 50,000 | 10.5 s | 2447 ms | **0.23× faster** |
-| chfdb tiled+drift 100k | 100,000 | 20.8 s | 7776 ms | **0.37× faster** |
+| ecg0606 baseline | 2,299 | 39 ms | 136 ms | 3.49× slower |
+| chfdbchf15 | 15,000 | 126 ms | 477 ms | 3.79× slower |
+| chfdb tiled+drift 50k | 50,000 | 2079 ms | 2231 ms | 1.07× slower |
+| chfdb tiled+drift 100k | 100,000 | 4189 ms | 8952 ms | 2.14× slower |
 
 Ratios **below 1.0×** (shown as “faster”) mean RRA had lower wall-clock on that row.
 <!-- bench-rra-hotsax:end -->

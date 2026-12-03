@@ -45,6 +45,7 @@ log "checking prerequisites"
 require_cmd git
 require_cmd mvn
 require_cmd java
+require_cmd unzip
 require_cmd R
 require_cmd Rscript
 if command -v uv >/dev/null 2>&1; then
@@ -99,31 +100,63 @@ maybe_clone "https://github.com/jMotif/jmotif-R.git" "${JMOTIF_R_DIR}" "${JMOTIF
 maybe_clone "https://github.com/seninp/saxpy.git" "${SAXPY_DIR}" "${SAXPY_REF:-master}" \
   "${ROOT}/../saxpy"
 
-log "building jmotif-sax (install to local repo for jmotif-gi)"
-mvn -q -f "${JMOTIF_JAVA_DIR}/pom.xml" install -P single -DskipTests
+# Every Maven build uses its own local repository, never ~/.m2. `mvn install` of a
+# pinned checkout publishes it under whatever version its pom declares, and in
+# ~/.m2 that shadows the released artifact of the same version for every later
+# build on the machine: jmotif-sax master, still declaring 2.0.2, was installed
+# over the real 2.0.2 that way.
+MVN_REPO="${ROOT}/.build/m2"
+mvn_() { mvn -Dmaven.repo.local="${MVN_REPO}" "$@"; }
+
+# jmotif-sax version bundled in a fat jar (empty if none or unknown).
+bundled_sax_version() {
+  unzip -p "$1" META-INF/maven/net.seninp/jmotif-sax/pom.properties 2>/dev/null |
+    sed -n 's/^version=//p' || true
+}
+
+log "building jmotif-sax (install to ${MVN_REPO} for jmotif-gi and grammarviz2)"
+mvn_ -q -f "${JMOTIF_JAVA_DIR}/pom.xml" install -P single -DskipTests
 JAVA_JAR="${JMOTIF_JAVA_DIR}/target/jmotif-sax-"*"-jar-with-dependencies.jar"
 JAVA_JAR="$(ls -1 ${JAVA_JAR} | tail -n 1)"
+SAX_VERSION="$(basename "${JAVA_JAR}" | sed -E 's/^jmotif-sax-(.+)-jar-with-dependencies\.jar$/\1/')"
+SAX_JAR="${JMOTIF_JAVA_DIR}/target/jmotif-sax-${SAX_VERSION}.jar"
 
-log "building jmotif-gi (install to local repo for grammarviz2)"
-mvn -q -f "${JMOTIF_GI_DIR}/pom.xml" install -DskipTests
+log "building jmotif-gi (install to ${MVN_REPO} for grammarviz2)"
+mvn_ -q -f "${JMOTIF_GI_DIR}/pom.xml" install -DskipTests
 GI_JAR="${JMOTIF_GI_DIR}/target/jmotif-gi-"*".jar"
 GI_JAR="$(ls -1 ${GI_JAR} | grep -v 'sources\\|javadoc' | head -n 1)"
-GI_CP="$(mvn -q -f "${JMOTIF_GI_DIR}/pom.xml" -Dmdep.outputFile=/dev/stdout dependency:build-classpath)"
+GI_CP="$(mvn_ -q -f "${JMOTIF_GI_DIR}/pom.xml" -Dmdep.outputFile=/dev/stdout dependency:build-classpath)"
+# jmotif-gi resolves the jmotif-sax its pom declares, which can be a Central
+# release rather than the pinned checkout. The Java driver tests the pinned
+# jmotif-sax, so that classpath entry is replaced by the pinned jar.
+GI_SAX_JAR="$(tr ':' '\n' <<<"${GI_CP}" | grep '/net/seninp/jmotif-sax/' || true)"
+GI_CP="$(tr ':' '\n' <<<"${GI_CP}" | { grep -v '/net/seninp/jmotif-sax/' || true; } | paste -sd: -)"
 
 log "building sax-vsm"
-mvn -q -f "${SAX_VSM_DIR}/pom.xml" package -P single -DskipTests
+mvn_ -q -f "${SAX_VSM_DIR}/pom.xml" package -P single -DskipTests
 SAX_VSM_JAR="${SAX_VSM_DIR}/target/sax-vsm-"*"-jar-with-dependencies.jar"
 SAX_VSM_JAR="$(ls -1 ${SAX_VSM_JAR} | tail -n 1)"
 
 log "building grammarviz2 (RRA)"
-mvn -q -f "${GRAMMARVIZ_DIR}/pom.xml" package -P single -DskipTests
+mvn_ -q -f "${GRAMMARVIZ_DIR}/pom.xml" package -P single -DskipTests
 GRAMMARVIZ_JAR="${GRAMMARVIZ_DIR}/target/grammarviz2-"*"-jar-with-dependencies.jar"
 GRAMMARVIZ_JAR="$(ls -1 ${GRAMMARVIZ_JAR} | tail -n 1)"
 
+# Which jmotif-sax each Java consumer runs. A fat jar bundles the version its pom
+# declares: the pinned build when that matches the pinned version, otherwise the
+# Central release of that version.
+sax_source() { [[ "$1" == "${SAX_VERSION}" ]] && echo "pinned build" || echo "Central release, not the pinned code"; }
+GV_SAX="$(bundled_sax_version "${GRAMMARVIZ_JAR}")"
+VSM_SAX="$(bundled_sax_version "${SAX_VSM_JAR}")"
+log "jmotif-sax pinned: ${SAX_VERSION}"
+log "  Java driver (jmotif-gi declares $(basename "${GI_SAX_JAR:-none}" .jar)): pinned jar"
+log "  grammarviz2 bundles ${GV_SAX:-unknown} ($(sax_source "${GV_SAX}"))"
+log "  sax-vsm bundles ${VSM_SAX:-unknown} ($(sax_source "${VSM_SAX}"))"
+
 log "compiling Java conformance driver"
 mkdir -p "${ROOT}/drivers/java"
-javac -cp "${GI_JAR}:${GI_CP}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/ConformanceRunner.java"
-JAVA_CLASSPATH="${GI_JAR}:${GI_CP}:${ROOT}/drivers/java"
+javac -cp "${SAX_JAR}:${GI_JAR}:${GI_CP}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/ConformanceRunner.java"
+JAVA_CLASSPATH="${SAX_JAR}:${GI_JAR}:${GI_CP}:${ROOT}/drivers/java"
 
 log "compiling SAX-VSM conformance driver"
 javac -cp "${SAX_VSM_JAR}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/SaxVSMConformanceRunner.java"

@@ -4,6 +4,16 @@ All notable changes to jmotif-conformance are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **`bootstrap.sh` no longer writes to `~/.m2`.** It ran `mvn install` on the pinned
+  checkouts there, under the version each pom declares. jmotif-sax master still declared
+  2.0.2, so it replaced the real 2.0.2 for every later build on the machine. Maven now uses
+  `.build/m2`.
+- **The Java driver runs the pinned jmotif-sax.** Its classpath was jmotif-gi's, so it ran
+  the jmotif-sax jmotif-gi declares (2.0.2 for jmotif-gi 2.1.0). A polluted `~/.m2` hid
+  this. In clean CI at the release pins, the rw300 last-window cases failed for Java. The
+  bootstrap log now states which jmotif-sax the driver, GrammarViz and SAX-VSM run.
+
 ### Added
 - **Last-window discord cases** (tier A, `discord_hotsax` + `discord_bruteforce` on
   `datasets/rw300_seed{23,30,64}.csv`, w=30, paa=4, a=4, k=2; saxpy goldens): the exact
@@ -12,8 +22,12 @@ All notable changes to jmotif-conformance are documented here.
   fail, at the new pins all 65 checks pass.
 
 ### Changed
-- **Pins:** jmotif-sax -> master `0dc3ff9` (last-window fix + HOT-SAX speedup), jmotif-R ->
-  master `526f3cb` (last-window fix).
+- **Pins:** every repo -> its release commit: jmotif-sax-2.0.3, jmotif-gi-2.1.0, sax-vsm-2.1.1,
+  grammarviz2 v3.0.6, jmotif-R 1.3.3 (`dd3e7e8`, submitted to CRAN), saxpy v2.1.0. All 65
+  checks pass. Before this, jmotif-sax was pinned to master `0dc3ff9` (last-window fix +
+  HOT-SAX speedup) and jmotif-R to master `526f3cb` (last-window fix).
+- **RRA vs HOT-SAX tables** regenerated after the RRA span-cache PRs; the prose now says HOT-SAX
+  has the lower wall-clock on every row since jmotif-sax 2.0.3.
 - **Sequitur-vs-Re-Pair RRA-backend benchmark** (`drivers/java/SequiturVsRepairBench.java`,
   README section with findings): identical SAX input to both algorithms; grammar shape,
   inference wall-clock, RRA top discord, and a parallel-sweep timing per cell; optional
