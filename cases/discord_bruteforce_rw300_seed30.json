@@ -1,0 +1,36 @@
+{
+  "id": "discord_bruteforce_rw300_seed30",
+  "series": "datasets/rw300_seed30.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 30,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 269,
+        "nn_distance": 6.226868594953049
+      },
+      {
+        "position": 228,
+        "nn_distance": 5.376114644167374
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Last-window edge case: the brute-force exclusion zone is +/-(w-1), not +/-w. Series: numpy default_rng(30).standard_normal(300).cumsum(); last window starts at 270.",
+  "generated_by": "saxpy export_goldens.py"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "discord_hotsax_rw300_seed64",
+  "series": "datasets/rw300_seed64.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_hotsax",
+  "params": {
+    "window": 30,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 2,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 180,
+        "nn_distance": 6.251757630639826
+      },
+      {
+        "position": 270,
+        "nn_distance": 5.715460965065763
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Last-window edge case: the second discord is the last window itself. Series: numpy default_rng(64).standard_normal(300).cumsum(); last window starts at 270.",
+  "generated_by": "saxpy export_goldens.py"
+}
