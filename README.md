@@ -165,7 +165,9 @@ distances (see the distance-call table in the
 smallest at `n = 50,000`. The RRA span cache (grammarviz2_src#74) made no measurable difference
 here: the RRA columns were the same within run-to-run noise before and after it. The outcome
 still depends on `(window, PAA, alphabet)`, the hardware, and how well the SAX string
-compresses. These tables were measured on an AMD Ryzen 9 5950X, one run per row.
+compresses. These tables were measured on an AMD Ryzen 9 5950X, one run per row, at the
+commits just before the jmotif-sax 2.0.3 and GrammarViz 3.0.6 releases; the release commits
+change only version numbers and docs.
 
 <!-- bench-rra-hotsax:start -->
 _Generated 2026-12-03 16:45 UTC by `./scripts/bench_rra_hotsax.sh --update-readme` (GrammarViz `grammarviz2_src`, jmotif-sax `jmotif-java`, `k=1`, `seed=0`, NR=`NONE`, z=`0.01`)._
