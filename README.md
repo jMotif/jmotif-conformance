@@ -13,11 +13,14 @@ reproducible. Released under GPL-2.0.
 
 ## Requirements
 
-- JDK 21+
-- Maven 3.8+
-- R 4.0+ with a C++ toolchain for Rcpp
-- Python 3.10+
+- bash, git and `unzip` (bootstrap reads the jmotif-sax version from each fat jar)
+- JDK 21+ (`java` and `javac`)
+- Maven 3.8+ (`mvn`)
+- R 4.0+ (`R` and `Rscript`) with a C and C++ toolchain for Rcpp, jsonlite and jmotif
+- the libcurl development headers (`libcurl4-openssl-dev` on Debian and Ubuntu; CI installs them)
+- Python 3.10+ (with the `venv` module when uv is absent)
 - optional: [uv](https://github.com/astral-sh/uv) for the Python environment
+- network access on the first bootstrap: GitHub, Maven Central, CRAN and PyPI
 - for the harness unit tests: `pytest` and `jsonschema`
 
 ## Quick start
@@ -141,9 +144,12 @@ fails a divergent region. At window 150 all three languages miss the anomaly reg
 `[400, 560)`: Java reports `[2042, 2198)`, Python and R `[1283, 1458)`. The case
 `rra_ecg_top_region_w150` records this as an expected failure.
 
-The Java driver follows the saxpy / jmotif-R pipeline (RePair on the composed SAX string,
-saxpy-style zero-coverage filtering, seeded phase-2 shuffle). It does not use GrammarViz's
-pruned-RRA CLI path.
+The Java driver builds its candidate intervals as GrammarViz's RePair RRA path does: rule
+intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules`, which adds every
+uncovered run of at least `max(2, paa)` points, including a run that reaches the end of the
+series. It differs from the GrammarViz CLI in two ways: SAX runs single-threaded (the CLI's
+two-thread `ParallelSAXImplementation` gives the same four Java spans at the pins), and the
+phase-2 shuffle is seeded. It does not use the pruned-RRA path.
 
 ## Expected failures
 
@@ -167,7 +173,7 @@ out of the xfail entry (see the comment in `scripts/pin_versions.env`).
 
 | Case | Findings | Fails at the pins |
 |------|----------|-------------------|
-| `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7, CONF-26 | Java, R, Python and consensus: GrammarViz reports the uncovered tail `[262, 300)`, which holds the exact discord at 267; the ports report `[33, 66)` (Java), `[99, 131)` (R) and `[0, 16)` (Python). The case checks overlap, not the exact span, until every port breaks RePair digram ties by first occurrence (GI-24) |
+| `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7 | R, Python and consensus: GrammarViz and the Java driver report the uncovered tail `[262, 300)`, which holds the exact discord at 267; R reports `[99, 131)` and Python `[0, 16)`. The case checks overlap, not the exact span: under first-occurrence ties (GI-24) saxpy#30 and jmotif-R give `[268, 300)`, and GrammarViz reaches `[262, 300)` only through jmotif-gi's hash-order tie (jMotif/GI#33) |
 | `sax_via_window_flat` | PY-26, CONF-25 | Python, R and consensus. Below the z-normalization threshold a window becomes zeros (the maintainer's rule, which jmotif-sax follows), so all 13 words are pinned. saxpy gives `bcc` at windows 6 and 12; jmotif-R gives `ddd` at windows 0 and 12 |
 | `rra_ecg_top_region_w150` | CONF-33 | Java, R, Python and consensus (see the RRA section) |
 

@@ -6,8 +6,8 @@ import java.util.Random;
 import net.seninp.gi.logic.RuleInterval;
 import net.seninp.gi.repair.RePairFactory;
 import net.seninp.gi.repair.RePairGrammar;
-import net.seninp.gi.repair.RePairRule;
 import net.seninp.grammarviz.anomaly.RRAImplementation;
+import net.seninp.grammarviz.anomaly.RRAIntervalBuilder;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
 import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
@@ -21,9 +21,12 @@ import net.seninp.jmotif.sax.discord.HOTSAXImplementation;
 /**
  * Conformance driver for RRA (Rare Rule Anomaly) discord discovery.
  *
- * <p>Follows the saxpy / jmotif-R pipeline: SAX via window ({@code NONE}), RePair on the
- * composed SAX string, rule-frequency interval ranking, saxpy-style zero-coverage filtering, then
- * {@link RRAImplementation}.
+ * <p>Builds the candidate intervals as GrammarViz's RePair RRA path does: RePair on the composed
+ * SAX string, rule intervals from {@code RePairGrammar.buildIntervals}, then
+ * {@link RRAIntervalBuilder#buildFromGrammarRules}, which adds every uncovered run of at least
+ * {@code max(2, paa)} points, including a run that reaches the end of the series. Then
+ * {@link RRAImplementation}. Unlike the GrammarViz CLI, SAX runs single-threaded
+ * ({@code SAXProcessor}) and the phase-2 shuffle is seeded.
  */
 public class RRAConformanceRunner {
 
@@ -92,33 +95,11 @@ public class RRAConformanceRunner {
     SAXRecords saxRecords = saxViaWindow(series, window, paa, alphabet, threshold, nrStrategy);
     saxRecords.buildIndex();
 
-    RePairGrammar grammar = RePairFactory.buildGrammar(saxRecords.getSAXString(" "));
+    RePairGrammar grammar = RePairFactory.buildGrammar(saxRecords);
     grammar.expandRules();
-
-    ArrayList<RuleInterval> intervals = new ArrayList<>();
-    int[] coverageArray = new int[series.length];
-
-    for (RePairRule rule : grammar.getRules().values()) {
-      int freq = rule.getOccurrences().length;
-      String[] tokens = rule.toExpandedRuleString().trim().split("\\s+");
-      int tokenSpan = tokens.length;
-      for (int strPos : rule.getOccurrences()) {
-        Integer tsStart = saxRecords.mapStringIndexToTSPosition(strPos);
-        Integer tsEndToken = saxRecords.mapStringIndexToTSPosition(strPos + tokenSpan - 1);
-        if (tsStart == null || tsEndToken == null) {
-          continue;
-        }
-        int start = tsStart;
-        int end = tsEndToken + window;
-        RuleInterval ri = new RuleInterval(rule.getId(), start, end, freq);
-        intervals.add(ri);
-        for (int j = start; j < end; j++) {
-          coverageArray[j]++;
-        }
-      }
-    }
-
-    addZeroIntervals(intervals, coverageArray, paa);
+    grammar.buildIntervals(saxRecords, series, window);
+    ArrayList<RuleInterval> intervals = RRAIntervalBuilder
+        .buildFromGrammarRules(grammar.toGrammarRulesData(), series.length, paa).getIntervals();
 
     DiscordRecords discords = RRAImplementation.series2RRAAnomalies(series, numDiscords, intervals,
         threshold, new Random(seed));
@@ -135,28 +116,6 @@ public class RRAConformanceRunner {
     int hotPos = hot.get(0).getPosition();
 
     return new RraResult(start, end, hotPos);
-  }
-
-  private static void addZeroIntervals(ArrayList<RuleInterval> intervals, int[] coverageArray,
-      int paaSize) {
-    int minUncovered = Math.max(2, paaSize);
-    int start = -1;
-    boolean inInterval = false;
-    int zeroId = -1;
-    for (int i = 0; i < coverageArray.length; i++) {
-      if (coverageArray[i] == 0 && !inInterval) {
-        start = i;
-        inInterval = true;
-      }
-      if (coverageArray[i] > 0 && inInterval) {
-        int runLen = i - start;
-        if (runLen >= minUncovered) {
-          intervals.add(new RuleInterval(zeroId, start, i, 0));
-          zeroId--;
-        }
-        inInterval = false;
-      }
-    }
   }
 
   private static SAXRecords saxViaWindow(double[] series, int window, int paa, int alphabet,
