@@ -45,6 +45,7 @@ log "checking prerequisites"
 require_cmd git
 require_cmd mvn
 require_cmd java
+require_cmd javac
 require_cmd unzip
 require_cmd R
 require_cmd Rscript

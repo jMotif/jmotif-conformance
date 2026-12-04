@@ -24,6 +24,6 @@
     "findings": ["PY-1", "PY-2", "R-3", "R-7"],
     "checks": ["r", "python", "consensus"]
   },
-  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. TODO: pin top_discord [268, 300) exactly once jMotif/GI#33 lands in GrammarViz, so that jmotif-gi breaks RePair digram ties by first occurrence (maintainer's decision; GI-24). Under that rule saxpy#30 and jmotif-R already give [268, 300).",
+  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. TODO: pin top_discord [268, 300) exactly once GI PR jMotif/GI#35 (which fixes issue GI#33: RePair digram ties broken by first occurrence, the maintainer's decision; GI-24) reaches a GrammarViz release that the pins name. With GI#35 the Java driver and the GrammarViz CLI give [268, 300), as saxpy#30 and jmotif-R already do; the same pin bump moves the Java span on rra_ecg_top_region_w150 to [2042, 2199).",
   "generated_by": "hand-written; GrammarViz 3.0.7 RRAIntervalBuilder path gives [262, 300)"
 }

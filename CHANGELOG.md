@@ -125,7 +125,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 - **The seed-152 TODO named the wrong span.** It said to pin `[262, 300)` once the ports
   break RePair ties by first occurrence. Under that rule saxpy#30 and jmotif-R give
   `[268, 300)`; GrammarViz gives `[262, 300)` only through jmotif-gi's hash-order tie. The
-  TODO now says to pin `[268, 300)` once jMotif/GI#33 lands in GrammarViz.
+  TODO now says to pin `[268, 300)` once GI PR jMotif/GI#35 (for issue GI#33) reaches a
+  GrammarViz release that the pins name. With GI#35 the Java span on
+  `rra_ecg_top_region_w150` also moves, to `[2042, 2199)`.
 - **Bootstrap shows driver compile errors (CONF-31).** Since 2026-07-23 the
   `RRAvsHotsaxBench` compile discarded javac's stderr and, on failure, logged a skip and
   went on. GrammarViz 3.0.7 has `RRAIntervalBuilder`, so the compile is no longer optional:
