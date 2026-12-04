@@ -60,6 +60,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **Removed the `VERSION` file.** It read 1.1.0, but the repo has no tags or versioned
+  releases and nothing read the file.
 - **`bootstrap.sh` no longer writes to `~/.m2`.** It ran `mvn install` on the pinned
   checkouts there, under the version each pom declares. jmotif-sax master still declared
   2.0.2, so it replaced the real 2.0.2 for every later build on the machine. Maven now uses
