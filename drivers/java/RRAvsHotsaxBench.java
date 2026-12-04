@@ -49,7 +49,7 @@ public class RRAvsHotsaxBench {
       grammar.buildIntervals(sax, series, w);
       DiscordRecords d = RRAImplementation.series2RRAAnomalies(
           series, k,
-          RRAIntervalBuilder.fromGrammarRules(grammar.toGrammarRulesData(), series.length),
+          RRAIntervalBuilder.fromGrammarRules(grammar.toGrammarRulesData(), series.length, p),
           0.01, new Random(seed));
       Timed r = new Timed();
       r.ms = (System.nanoTime() - t0) / 1_000_000;

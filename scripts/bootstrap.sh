@@ -45,6 +45,7 @@ log "checking prerequisites"
 require_cmd git
 require_cmd mvn
 require_cmd java
+require_cmd javac
 require_cmd unzip
 require_cmd R
 require_cmd Rscript
@@ -178,26 +179,30 @@ log "  Java driver (jmotif-gi declares $(basename "${GI_SAX_JAR:-none}" .jar)): 
 log "  grammarviz2 bundles ${GV_SAX:-unknown} ($(sax_source "${GV_SAX}"))"
 log "  sax-vsm bundles ${VSM_SAX:-unknown} ($(sax_source "${VSM_SAX}"))"
 
+# A failed driver compile shows javac's errors (stderr is never discarded) and stops bootstrap.
+compile_driver() {
+  javac -cp "$1" -d "${ROOT}/drivers/java" "$2" || {
+    echo "javac failed on $2" >&2
+    exit 1
+  }
+}
+
 log "compiling Java conformance driver"
 mkdir -p "${ROOT}/drivers/java"
-javac -cp "${SAX_JAR}:${GI_JAR}:${GI_CP}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/ConformanceRunner.java"
+compile_driver "${SAX_JAR}:${GI_JAR}:${GI_CP}" "${ROOT}/drivers/java/ConformanceRunner.java"
 JAVA_CLASSPATH="${SAX_JAR}:${GI_JAR}:${GI_CP}:${ROOT}/drivers/java"
 
 log "compiling SAX-VSM conformance driver"
-javac -cp "${SAX_VSM_JAR}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/SaxVSMConformanceRunner.java"
+compile_driver "${SAX_VSM_JAR}" "${ROOT}/drivers/java/SaxVSMConformanceRunner.java"
 JAVA_SAXVSM_CLASSPATH="${SAX_VSM_JAR}:${ROOT}/drivers/java"
 
 log "compiling RRA conformance driver"
-javac -cp "${GRAMMARVIZ_JAR}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/RRAConformanceRunner.java"
+compile_driver "${GRAMMARVIZ_JAR}" "${ROOT}/drivers/java/RRAConformanceRunner.java"
 JAVA_RRA_CLASSPATH="${GRAMMARVIZ_JAR}:${ROOT}/drivers/java"
 
-log "compiling RRA vs HOT-SAX benchmark driver (optional; needs GrammarViz with RRAIntervalBuilder)"
-JAVA_BENCH_CLASSPATH=""
-if javac -cp "${GRAMMARVIZ_JAR}" -d "${ROOT}/drivers/java" "${ROOT}/drivers/java/RRAvsHotsaxBench.java" 2>/dev/null; then
-  JAVA_BENCH_CLASSPATH="${GRAMMARVIZ_JAR}:${ROOT}/drivers/java"
-else
-  log "skipped RRAvsHotsaxBench compile at pinned GrammarViz ref — run ./scripts/bench_rra_hotsax.sh to compile against a newer checkout"
-fi
+log "compiling RRA vs HOT-SAX benchmark driver"
+compile_driver "${GRAMMARVIZ_JAR}" "${ROOT}/drivers/java/RRAvsHotsaxBench.java"
+JAVA_BENCH_CLASSPATH="${GRAMMARVIZ_JAR}:${ROOT}/drivers/java"
 
 log "installing jmotif-R"
 R_LIBS_USER="${ROOT}/.build/r-library"

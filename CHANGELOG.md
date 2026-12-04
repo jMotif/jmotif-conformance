@@ -15,7 +15,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   prints `XPASS` and fails the run once every listed check ran, so the list is updated
   when a fix lands. Three xfail cases:
   `rra_rw300_seed152_exact_tail` (RRA under `EXACT` on a random walk whose last 38 points
-  no rule covers; fails in Java, R, Python and consensus; PY-1, PY-2, R-3, R-7, CONF-26),
+  no rule covers; fails in R, Python and consensus; PY-1, PY-2, R-3, R-7; Java failed too
+  until the driver fix below),
   `sax_via_window_flat` (windows below the z-normalization threshold; all 13 words pinned
   under the maintainer's zeros rule; fails in Python, R and consensus; PY-26, CONF-25) and
   `rra_ecg_top_region_w150` (all three languages miss `[400, 560)`; CONF-33). New datasets
@@ -110,6 +111,31 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **Java RRA driver uses GrammarViz's interval builder (CONF-26, GV-28).** Since the RRA case
+  was added (2026-07-09), `RRAConformanceRunner` built its own rule intervals and
+  zero-coverage gaps and dropped an uncovered run that reaches the end of the series, so
+  the Java check did not run GrammarViz's code and could not report an uncovered tail. It
+  now calls `RRAIntervalBuilder.buildFromGrammarRules(rules, n, paa)` on the jmotif-gi
+  grammar, as the GrammarViz CLI does, and keeps gaps of at least `max(2, paa)` points.
+  On `rra_rw300_seed152_exact_tail` Java now reports `[262, 300)` instead of `[33, 66)`,
+  and `java` is out of that case's `xfail.checks` (CONF-26 is out of its findings). The
+  other Java RRA spans are unchanged: `[431, 532)`, `[430, 551)` and, at window 150,
+  `[2042, 2198)`. The two benchmark drivers also pass the PAA size, so they drop gaps
+  shorter than `max(2, paa)` instead of 2; the README tables were not re-measured.
+- **The seed-152 TODO named the wrong span.** It said to pin `[262, 300)` once the ports
+  break RePair ties by first occurrence. Under that rule saxpy#30 and jmotif-R give
+  `[268, 300)`; GrammarViz gives `[262, 300)` only through jmotif-gi's hash-order tie. The
+  TODO now says to pin `[268, 300)` once GI PR jMotif/GI#35 (for issue GI#33) reaches a
+  GrammarViz release that the pins name. With GI#35 the Java span on
+  `rra_ecg_top_region_w150` also moves, to `[2042, 2199)`.
+- **Bootstrap shows driver compile errors (CONF-31).** Since 2026-07-23 the
+  `RRAvsHotsaxBench` compile discarded javac's stderr and, on failure, logged a skip and
+  went on. GrammarViz 3.0.7 has `RRAIntervalBuilder`, so the compile is no longer optional:
+  every driver compile now prints javac's errors and stops bootstrap with
+  `javac failed on <file>`.
+- **README requirements (CONF-31).** The list omitted `unzip`, which bootstrap requires,
+  the libcurl headers CI installs, `javac`, the C toolchain and the network access the
+  first bootstrap needs. It now lists them.
 - **`export_goldens.py` (CONF-5).** It ran every case through saxpy, crashed with
   `KeyError: 'series'` on the first Sequitur case after rewriting 14 case files, and set
   `generated_by` to saxpy on RePair, SAX-VSM and RRA cases it had not regenerated. It now
