@@ -115,8 +115,13 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `generated_by` to saxpy on RePair, SAX-VSM and RRA cases it had not regenerated. It now
   regenerates only discord and `sax_via_window` cases aligned to Python, skips xfail
   cases, and writes a file only when a golden changed. A changed file is still rewritten
-  with `json.dumps(indent=2)`, and the rounded `nn_distance` goldens of four discord cases
-  still change in the last digits on every run (CONF-20).
+  with `json.dumps(indent=2)`.
+- **Discord goldens at full precision (CONF-20).** Four discord cases
+  (`discord_bruteforce_ecg800`, `_ecg_full`, `_ecg_slice`, `discord_hotsax_ecg_full`)
+  pinned `nn_distance` values rounded or from an older saxpy, so `export_goldens.py`
+  changed them in the last digits (ecg800: 5.329944 -> 5.329943760961585). They now hold
+  the values saxpy gives at its pin, and a rerun of the script changes no file. Positions
+  are unchanged and every language still passes within the 1e-6 tolerance.
 - **RRA region checks bound the span (CONF-1).** Since 2026-07-21 every RRA overlap was
   divided by the window only, so a top span over the whole series passed the HOT-SAX,
   ground-truth and consensus checks. The overlap must now also be at least the threshold

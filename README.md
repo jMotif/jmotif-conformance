@@ -161,7 +161,9 @@ check that passes prints `XPASS`, and the case line names it under "now passing"
 every listed check ran, an `XPASS` fails the run, so the list is updated when a fix lands.
 In a partial run (`--impl` with one language) the consensus check cannot run, and an
 `XPASS` is reported without failing the run. A malformed xfail entry is an error like any
-other. `export_goldens.py` skips xfail cases.
+other. `export_goldens.py` skips xfail cases. A pin bump to a release that fixes a listed
+check therefore turns the run red until that check, its findings and the reason are edited
+out of the xfail entry (see the comment in `scripts/pin_versions.env`).
 
 | Case | Findings | Fails at the pins |
 |------|----------|-------------------|
