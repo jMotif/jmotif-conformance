@@ -23,7 +23,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 
 ### Changed
 - **Pins:** every repo -> its release commit: jmotif-sax-2.0.3, jmotif-gi-2.1.0, sax-vsm-2.1.1,
-  grammarviz2 v3.0.6, jmotif-R 1.3.3 (`dd3e7e8`, submitted to CRAN), saxpy v2.1.0. All 65
+  grammarviz2 v3.0.6, jmotif-R 1.3.3 (`dd3e7e8`; accepted by CRAN on
+  2026-12-04, tag v1.3.3), saxpy v2.1.0. All 65
   checks pass. Before this, jmotif-sax was pinned to master `0dc3ff9` (last-window fix +
   HOT-SAX speedup) and jmotif-R to master `526f3cb` (last-window fix).
 - **RRA vs HOT-SAX tables** regenerated after the RRA span-cache PRs; the prose now says HOT-SAX
