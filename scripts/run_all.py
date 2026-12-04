@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +27,13 @@ def load_env(path: Path) -> dict[str, str]:
         if not line or line.startswith("#"):
             continue
         key, value = line.split("=", 1)
-        env[key.strip()] = value.strip().strip('"')
+        value = value.strip().strip('"')
+        # pin_versions.env writes NAME=${NAME:-default} so an exported value wins in
+        # bash; resolve it the same way here instead of storing the literal text.
+        m = re.fullmatch(r"\$\{(\w+):-(.*)\}", value)
+        if m:
+            value = os.environ.get(m.group(1)) or m.group(2)
+        env[key.strip()] = value
     return env
 
 
