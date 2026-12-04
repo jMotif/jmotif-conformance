@@ -18,6 +18,7 @@ reproducible. Released under GPL-2.0.
 - R 4.0+ with a C++ toolchain for Rcpp
 - Python 3.10+
 - optional: [uv](https://github.com/astral-sh/uv) for the Python environment
+- for the harness unit tests: `pytest` and `jsonschema`
 
 ## Quick start
 
@@ -49,7 +50,15 @@ Run a single implementation or case:
 ./scripts/run_all.sh --impl java --case cases/discord_bruteforce_ecg800.json
 ```
 
-`--impl` takes `java`, `r`, `python`, or `all` (the default).
+`--impl` takes `java`, `r`, `python`, or `all` (the default). `--case` takes a path relative
+to the current directory or to `cases/`.
+
+The run prints one line per check (`OK`, `FAIL`, `XFAIL` for an expected failure, `XPASS`
+for an expected failure that passed) and
+ends with the totals, for example `79 checks: 68 passed, 0 failed, 11 expected failures`. It
+exits non-zero when a check fails, when a case is malformed (an unknown `expect` key, a
+missing or empty `aligned` list, an unknown language name), when an expected failure
+passes in a full run, or when no check ran at all.
 
 ## Layout
 
@@ -75,21 +84,34 @@ implementation. Cases fall into two tiers by how closely the languages can agree
 
 | Operation | Tier | Checked exactly (conform) | Tolerance |
 |-----------|:----:|---------------------------|-----------|
-| `sax_via_window` (`NONE`) | A | SAX word for every window index | exact |
+| `sax_via_window` (`NONE`) | A | every window's SAX word, the same in all three languages; the number of windows; pinned words, including the last window | exact |
 | `discord_bruteforce` | A | discord `position`; `nn_distance` | `nn_distance` 1e-6 |
 | `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; HOT-SAX top ∈ brute-force top discord | `nn_distance` 1e-6 |
-| `repair` | A | R0 has no repeated digram; decompress == input; exact rule strings/IDs on tie-free inputs | exact |
+| `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string on tie-free inputs | exact |
 | `sequitur` (Java only) | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
 | `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` | `accuracy` 1e-12 |
 | `rra_discord` | B | see the tier-B table below | ≥ 50% overlap |
 
 Each case file in `cases/` names its dataset (under `datasets/`), its parameters, and the
-implementations it applies to (`aligned`).
+implementations it applies to (`aligned`). `schema/case.schema.json` describes the format,
+including the `expect` keys each operation accepts; the unit tests validate every case
+against it.
 
-RePair rule **numbering** is compared exactly only on tie-free inputs (the paper example,
-`a b a b`). Long SAX strings check the decompression round-trip and the no-repeated-digram
-guarantee on R0 instead of per-rule IDs. The Sequitur goldens are the grammars from the
-Nevill-Manning & Witten paper plus the shared RePair paper string.
+RePair rule **numbering** is compared exactly only on tie-free inputs: both cases pin R0,
+and the paper example also pins rule 4's expansion. Long SAX strings check the
+decompression round-trip and the no-repeated-digram guarantee on R0 instead of per-rule
+IDs. The harness computes the digram check from R0 itself. The Sequitur goldens are the
+grammars from the Nevill-Manning & Witten paper plus the shared RePair paper string.
+
+The harness expands each grammar itself and compares the result with the input it
+loaded from the case. For Java it expands R0 recursively through each rule's right-hand
+side (`rule_string`) and also checks that every rule's `expanded_rule_string` follows from
+its right-hand side. saxpy and jmotif-R report each rule's own name as its `rule_string`
+(jmotif-R finding R-4; saxpy has the same behaviour), so for Python and R the harness
+expands R0's `rule_string` one level, through each rule's `expanded_rule_string`; it never
+reads R0's own expansion. A wrong R0 or a wrong rule expansion used by R0 fails. Whether
+each rule's expansion follows from its right-hand side cannot be checked for these two;
+their checks print `OK (per-rule expansions unchecked)`.
 
 SAX-VSM cases pin train/test accuracy (`correct`, `total`, `accuracy`, `error`) at fixed
 parameters on CBF and Gun_Point.
@@ -98,25 +120,56 @@ parameters on CBF and Gun_Point.
 
 RRA (Rare Rule Anomaly) grammar-rule intervals vary in length across implementations, so
 agreement is checked at the **region** level. The cases run on the bundled ecg0606 series
-(windows 100 and 120, `seed = 0`). Each check uses a **≥ 50% of window** overlap threshold
-(not a single-sample touch):
+(windows 100 and 120, `seed = 0`). Each overlap must be **≥ 50% of the window** (not a
+single-sample touch) and **≥ 50% of the RRA span's own length**, so a span much longer
+than the region it should mark fails; a span over the whole series fails every check.
+Each language's HOT-SAX anchor must be the exact discord, 430 at both windows.
 
 | Checked (conform) | Not checked (de-conform) |
 |-------------------|--------------------------|
-| RRA top span overlaps the HOT-SAX discord window on ecg0606 by ≥ 50% of the window | Exact `start` / `end` of the top discord |
-| RRA top span overlaps the ground-truth anomaly region `[400, 560)` by ≥ 50% of the window | Whether index 430 lies strictly inside the RRA span (Java NewRepair can shift by one vs saxpy/R) |
-| All three languages' RRA top spans mutually overlap each other by ≥ 50% of the window (consensus) | `rule_id` of the winning interval |
+| HOT-SAX top discord position is 430 | Exact `start` / `end` of the top discord |
+| RRA top span overlaps the HOT-SAX discord window on ecg0606 by ≥ 50% of the window and of the span | Whether index 430 lies strictly inside the RRA span (Java NewRepair can shift by one vs saxpy/R) |
+| RRA top span overlaps the ground-truth anomaly region `[400, 560)` by ≥ 50% of the window and of the span | `rule_id` of the winning interval |
+| All three languages' RRA top spans mutually overlap each other by ≥ 50% of the window and of each span (consensus) | |
 | Robustness across two window sizes (100, 120) | Exact `nn_distance` (early-abandon is approximate) |
 | | Distance-call count / search trajectory |
 | | Multi-discord ordering beyond the primary region |
 
-The thresholds are conservative: on the pinned stack the observed overlaps are 0.84–1.0,
-so a 0.5 floor leaves margin for the documented one-sample RePair shift and still fails a
-divergent region (for example window 150, where Java's top region jumps elsewhere).
+The thresholds are conservative: on the pinned stack every observed share is at least
+0.98, so a 0.5 floor leaves margin for the documented one-sample RePair shift and still
+fails a divergent region. At window 150 all three languages miss the anomaly region
+`[400, 560)`: Java reports `[2042, 2198)`, Python and R `[1283, 1458)`. The case
+`rra_ecg_top_region_w150` records this as an expected failure.
 
 The Java driver follows the saxpy / jmotif-R pipeline (RePair on the composed SAX string,
 saxpy-style zero-coverage filtering, seeded phase-2 shuffle). It does not use GrammarViz's
 pruned-RRA CLI path.
+
+## Expected failures
+
+A case with an `xfail` entry records a known disagreement and names the checks that are
+expected to fail, each a language or `consensus`:
+
+```json
+"xfail": {"reason": "what fails and why", "findings": ["PY-1", "R-3"],
+          "checks": ["python", "r", "consensus"]}
+```
+
+A listed check that fails prints `XFAIL` and does not fail the run. A check that is not
+listed is judged as in any other case, so a new failure there prints `FAIL`. A listed
+check that passes prints `XPASS`, and the case line names it under "now passing". When
+every listed check ran, an `XPASS` fails the run, so the list is updated when a fix lands.
+In a partial run (`--impl` with one language) the consensus check cannot run, and an
+`XPASS` is reported without failing the run. A malformed xfail entry is an error like any
+other. `export_goldens.py` skips xfail cases. A pin bump to a release that fixes a listed
+check therefore turns the run red until that check, its findings and the reason are edited
+out of the xfail entry (see the comment in `scripts/pin_versions.env`).
+
+| Case | Findings | Fails at the pins |
+|------|----------|-------------------|
+| `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7, CONF-26 | Java, R, Python and consensus: GrammarViz reports the uncovered tail `[262, 300)`, which holds the exact discord at 267; the ports report `[33, 66)` (Java), `[99, 131)` (R) and `[0, 16)` (Python). The case checks overlap, not the exact span, until every port breaks RePair digram ties by first occurrence (GI-24) |
+| `sax_via_window_flat` | PY-26, CONF-25 | Python, R and consensus. Below the z-normalization threshold a window becomes zeros (the maintainer's rule, which jmotif-sax follows), so all 13 words are pinned. saxpy gives `bcc` at windows 6 and 12; jmotif-R gives `ddd` at windows 0 and 12 |
+| `rra_ecg_top_region_w150` | CONF-33 | Java, R, Python and consensus (see the RRA section) |
 
 ## Conventions
 
@@ -130,10 +183,21 @@ jmotif (R) 1.3.0:
 - distance ties break on the **lowest index**
 - trivial matches within ±(`window` − 1) are excluded
 
+Two further rules, decided by the maintainer on 2026-12-04, are not yet followed by every
+library:
+
+- a window whose standard deviation is below the threshold z-normalizes to **zeros**, as
+  in jmotif-sax (saxpy and jmotif-R differ; see `sax_via_window_flat`)
+- RePair substitutes left to right, as jmotif-gi does, and breaks ties between equally
+  frequent digrams by **first occurrence** (the ports differ, GI-24; see
+  `rra_rw300_seed152_exact_tail`)
+
 ## Regenerating goldens
 
 When all three implementations agree on an intentional behavior change, refresh the
-expectations from saxpy. After `./scripts/bootstrap.sh`, saxpy at its pinned commit is
+expectations from saxpy. The script rewrites only the cases whose goldens saxpy owns
+(`discord_bruteforce`, `discord_hotsax`, `sax_via_window` aligned to Python, not xfail),
+and only when a value changed. After `./scripts/bootstrap.sh`, saxpy at its pinned commit is
 installed in `.build/python-venv`:
 
 ```bash

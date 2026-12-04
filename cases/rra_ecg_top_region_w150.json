@@ -1,0 +1,32 @@
+{
+  "id": "rra_ecg_top_region_w150",
+  "series": "datasets/ecg0606_1.csv",
+  "slice": [0, null],
+  "operation": "rra_discord",
+  "params": {
+    "window": 150,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 1,
+    "threshold": 0.01,
+    "nr_strategy": "NONE",
+    "seed": 0
+  },
+  "expect": {
+    "hotsax_top_position": 395,
+    "rra_overlaps_hotsax_window": true,
+    "rra_min_overlap_fraction": 0.5,
+    "rra_ground_truth": {
+      "start": 400,
+      "end": 560
+    },
+    "rra_consensus_min_fraction": 0.5
+  },
+  "aligned": ["java", "r", "python"],
+  "xfail": {
+    "reason": "At window 150 every language reports a top RRA region outside the anomaly [400, 560): Java [2042, 2198), Python and R [1283, 1458). HOT-SAX finds 395 in all three.",
+    "findings": ["CONF-33"],
+    "checks": ["java", "r", "python", "consensus"]
+  },
+  "generated_by": "hand-written (window 150 copy of rra_ecg_top_region)"
+}

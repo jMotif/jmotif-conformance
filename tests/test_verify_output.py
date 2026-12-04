@@ -136,3 +136,235 @@ def test_consensus_window_zero_reports_error():
     results = {"java": _span(430, 531), "r": _span(430, 531), "python": _span(430, 531)}
     errs = verify_consensus(results, case, ["java", "r", "python"])
     assert any("window" in e for e in errs), errs
+
+
+# --- CONF-1: the RRA span is bounded, not only the overlap ---------------------------
+
+
+def test_verify_rra_whole_series_span_fails():
+    """A span over the whole series overlaps everything; it must not pass."""
+    case = _rra_case()
+    errs = verify(_span(0, 2299), case)
+    assert any("HOT-SAX" in e and "of its length" in e for e in errs), errs
+    assert any("ground-truth" in e and "of its length" in e for e in errs), errs
+
+
+def test_verify_rra_oversized_span_fails_even_when_it_covers_the_anchor():
+    case = _rra_case()
+    # [400, 640) holds the HOT-SAX window [430, 530) and the GT, but 240 points long:
+    # 100/240 = 0.42 of the span lies in the HOT-SAX window.
+    errs = verify(_span(400, 640), case)
+    assert any("HOT-SAX" in e and "100/240" in e for e in errs), errs
+
+
+def test_consensus_one_whole_series_span_fails():
+    case = _rra_case()
+    results = {"java": _span(0, 2299), "r": _span(430, 530), "python": _span(425, 540)}
+    errs = verify_consensus(results, case, ["java", "r", "python"])
+    assert len(errs) == 2 and all("java [0, 2299)" in e for e in errs), errs
+
+
+def test_consensus_all_whole_series_spans_fail():
+    case = _rra_case()
+    results = {impl: _span(0, 2299) for impl in ("java", "r", "python")}
+    # they agree with each other, but each fails its own region checks
+    for impl, out in results.items():
+        assert verify(out, case), impl
+
+
+def test_verify_rra_pinned_spans_at_the_pins_pass():
+    """Spans the drivers report at the current pins (w=100) still pass."""
+    case = _rra_case()
+    assert verify(_span(431, 532), case) == []
+    assert verify(_span(430, 531), case) == []
+
+
+# --- CONF-30: the HOT-SAX anchor is pinned -------------------------------------------
+
+
+def test_verify_hotsax_top_position_pinned():
+    case = _rra_case()
+    case["expect"]["hotsax_top_position"] = 430
+    assert verify(_span(430, 531), case) == []
+    moved = {"top_discord": {"start": 1800, "end": 1901}, "hotsax_top_position": 1800}
+    errs = verify(moved, case)
+    assert any("hotsax_top_position 1800 != 430" in e for e in errs), errs
+
+
+# --- CONF-4: unknown or empty expect blocks ------------------------------------------
+
+
+def test_verify_unknown_expect_key_fails():
+    case = {"params": {}, "expect": {"discord": [{"position": 1, "nn_distance": 1.0}]}}
+    errs = verify({"discords": []}, case)
+    assert any("unknown expect key(s): discord" in e for e in errs), errs
+
+
+def test_verify_empty_expect_fails():
+    assert any("no checks" in e for e in verify({}, {"params": {}, "expect": {}}))
+
+
+def test_verify_expect_with_only_modifiers_fails():
+    case = {"params": {}, "expect": {"tolerance": {"nn_distance": 1e-6}}}
+    assert any("no checks" in e for e in verify({}, case))
+
+
+def test_verify_false_boolean_check_fails():
+    case = {"params": {}, "expect": {"decompress_equals_input": False}}
+    errs = verify({}, case)
+    assert any("must be true" in e for e in errs), errs
+
+
+def test_verify_unknown_nested_key_fails():
+    case = {"params": {}, "expect": {"rules": [{"rule_id": 1, "expanded_rul_string": "a b"}]}}
+    errs = verify({"rules": [{"rule_id": 1}]}, case)
+    assert any("expanded_rul_string" in e for e in errs), errs
+
+
+def test_verify_saxvsm_correct_total_checked_without_accuracy():
+    case = {"params": {}, "expect": {"correct": 900, "total": 900}}
+    errs = verify({"correct": 899, "total": 900}, case)
+    assert errs == ["correct 899 != 900"], errs
+
+
+# --- CONF-2: RePair round trip ---------------------------------------------------------
+
+
+def _repair_case() -> dict:
+    return {
+        "params": {},
+        "expect": {
+            "r0_rule_string": "R1 R1",
+            "decompress_equals_input": True,
+            "r0_no_repeated_digram": True,
+        },
+    }
+
+
+def _repair_out(r1_rhs: str, r1_expanded: str, rule_string_is_name: bool = False) -> dict:
+    return {
+        "input": "a b a b",
+        "r0_rule_string": "R1 R1",
+        "decompressed": "a b a b",
+        "r0_no_repeated_digram": True,
+        "rules": [
+            {"rule_id": 0, "rule_string": "R1 R1", "expanded_rule_string": "a b a b"},
+            {
+                "rule_id": 1,
+                "rule_string": "R1" if rule_string_is_name else r1_rhs,
+                "expanded_rule_string": r1_expanded,
+            },
+        ],
+    }
+
+
+def test_repair_java_right_grammar_passes():
+    assert verify(_repair_out("a b", "a b"), _repair_case(), impl="java") == []
+
+
+def test_repair_java_wrong_grammar_fails():
+    """R1 = 'a c' expands to 'a c a c', although the driver reports 'a b a b'."""
+    errs = verify(_repair_out("a c", "a c"), _repair_case(), impl="java")
+    assert "R0 expanded through rule_string != input" in errs, errs
+
+
+def test_repair_java_rule_expansion_disagreeing_with_rhs_fails():
+    errs = verify(_repair_out("a b", "a c"), _repair_case(), impl="java")
+    assert any("disagrees with rule_string for rule(s) [1]" in e for e in errs), errs
+
+
+def test_repair_java_self_named_rule_cannot_be_expanded():
+    errs = verify(_repair_out("", "a b", rule_string_is_name=True), _repair_case(), impl="java")
+    assert any("refers to itself" in e for e in errs), errs
+
+
+def test_repair_python_r_r0_expansion_passes():
+    """saxpy and jmotif-R give rule names as rule_string; R0 expands via expanded_rule_string."""
+    out = _repair_out("", "a b", rule_string_is_name=True)
+    for impl in ("python", "r"):
+        assert verify(out, _repair_case(), impl=impl) == [], impl
+
+
+def test_repair_python_r_wrong_rule_expansion_fails():
+    """R0 'R1 R1' with R1 expanding to 'a c' gives 'a c a c', not the input."""
+    out = _repair_out("", "a c", rule_string_is_name=True)
+    for impl in ("python", "r"):
+        errs = verify(out, _repair_case(), impl=impl, sax_input="a b a b")
+        assert errs == ["R0 expanded through the rules' expanded_rule_string != input"], errs
+
+
+def test_repair_python_r_wrong_r0_fails():
+    """A wrong R0 fails even though the library's own R0 expansion equals the input."""
+    out = _repair_out("", "a b", rule_string_is_name=True)
+    out["r0_rule_string"] = out["rules"][0]["rule_string"] = "R1 a b"
+    case = {"params": {}, "expect": {"decompress_equals_input": True}}
+    assert verify(out, case, impl="python") == []  # 'a b a b' again: still the input
+    out["r0_rule_string"] = "R1 R2"
+    errs = verify(out, case, impl="r")
+    assert errs == ["R0 refers to rules missing from the output: R2"], errs
+
+
+def test_repair_missing_fields_fail():
+    """None == None must not pass the round trip."""
+    errs = verify({"r0_rule_string": "R1 R1"}, _repair_case(), impl="python")
+    assert "missing decompressed or input in output" in errs, errs
+
+
+def test_repair_digram_check_ignores_the_driver_flag():
+    out = _repair_out("a b", "a b")
+    out["r0_rule_string"] = out["rules"][0]["rule_string"] = "R1 R1 R1"
+    case = {"params": {}, "expect": {"r0_no_repeated_digram": True}}
+    assert verify(out, case, impl="java") == ["R0 contains a repeated digram"]
+
+
+def test_repair_driver_input_must_match_case_input():
+    errs = verify(_repair_out("a b", "a b"), _repair_case(), impl="java", sax_input="a b a c")
+    assert "driver input != the case's SAX string" in errs, errs
+
+
+# --- CONF-3: every SAX window ----------------------------------------------------------
+
+
+def _sax_case() -> dict:
+    return {
+        "params": {"window": 6},
+        "aligned": ["java", "r", "python"],
+        "expect": {
+            "sax_windows": [{"index": 0, "word": "cca"}, {"index": 4, "word": "acc"}],
+            "sax_window_count": 5,
+            "sax_windows_agree": True,
+        },
+    }
+
+
+def _windows(words: str) -> dict:
+    return {"sax_windows": [{"index": i, "word": w} for i, w in enumerate(words.split())]}
+
+
+def test_sax_all_windows_pass():
+    assert verify(_windows("cca bbb bbb abc acc"), _sax_case()) == []
+
+
+def test_sax_missing_last_window_fails():
+    errs = verify(_windows("cca bbb bbb abc"), _sax_case())
+    assert "sax index 4: None != 'acc'" in errs and "4 SAX windows != 5" in errs, errs
+
+
+def test_sax_consensus_compares_unpinned_windows():
+    case = _sax_case()
+    results = {
+        "java": _windows("cca bbb bbb abc acc"),
+        "r": _windows("cca bbb ccc abc acc"),
+        "python": _windows("cca bbb bbb abc acc"),
+    }
+    errs = verify_consensus(results, case, ["java", "r", "python"])
+    assert errs == [
+        "java vs r: 1 of 5 SAX windows differ (2: 'bbb' vs 'ccc')",
+        "python vs r: 1 of 5 SAX windows differ (2: 'bbb' vs 'ccc')",
+    ], errs
+
+
+def test_sax_consensus_missing_output_fails():
+    results = {"java": _windows("cca bbb bbb abc acc"), "r": {}, "python": _windows("cca")}
+    errs = verify_consensus(results, _sax_case(), ["java", "r", "python"])
+    assert any("missing sax_windows" in e and "'r'" in e for e in errs), errs

@@ -8,6 +8,24 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Expected failures.** A case may carry
+  `"xfail": {"reason": ..., "findings": [...], "checks": [...]}`, where `checks` lists the
+  languages or `consensus` expected to fail. A listed check that fails prints `XFAIL` and
+  does not fail the run; a check not listed is judged as usual. A listed check that passes
+  prints `XPASS` and fails the run once every listed check ran, so the list is updated
+  when a fix lands. Three xfail cases:
+  `rra_rw300_seed152_exact_tail` (RRA under `EXACT` on a random walk whose last 38 points
+  no rule covers; fails in Java, R, Python and consensus; PY-1, PY-2, R-3, R-7, CONF-26),
+  `sax_via_window_flat` (windows below the z-normalization threshold; all 13 words pinned
+  under the maintainer's zeros rule; fails in Python, R and consensus; PY-26, CONF-25) and
+  `rra_ecg_top_region_w150` (all three languages miss `[400, 560)`; CONF-33). New datasets
+  `rw300_seed152.csv` and `flat_window_18.csv`.
+- **README Conventions** record the maintainer's two rules of 2026-12-04: a window below
+  the z-normalization threshold becomes zeros, and RePair breaks digram ties by first
+  occurrence.
+- **Harness unit tests** for the new checks, for `run_all.py` (counting, exit status,
+  xfail, `aligned` errors, `--case` paths), and a test that validates every case against
+  the schema (CONF-10). CI installs `jsonschema` for it. 91 tests, up from 13.
 - **Last-window discord cases** (tier A, `discord_hotsax` + `discord_bruteforce` on
   `datasets/rw300_seed{23,30,64}.csv`, w=30, paa=4, a=4, k=2; saxpy goldens): the exact
   answer depends on the last window (start `n - w`) or on the `|i - j| < w` exclusion
@@ -22,6 +40,37 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **Run summary and exit status (CONF-6).** `run_all.py` ends with the totals, e.g.
+  `79 checks: 68 passed, 0 failed, 11 expected failures`, and prints `SKIP` for a language a
+  case is not aligned to. Since the first version (2026-07-09) a run that executed no check
+  (for example `--impl r --case cases/sequitur_paper.json`), a case with `aligned: []` or a
+  misspelled language such as `pyhton` exited 0: the first two printed nothing, the last
+  printed the Java and R lines and skipped Python without a word. Each is now an error and
+  the run exits 1.
+- **`sax_via_window` compares every window (CONF-3).** The drivers emitted words only for
+  `params.pinned_indices`, so 6 of 2,325 windows were compared and never the last one,
+  although the README said every window. All three drivers now emit every window; a new
+  consensus check requires the same word in every language for each window, and the
+  cases pin the window count and the last window's word (index 2269 on ecg0606, 54 on
+  `synthetic_window_60`). `pinned_indices` is gone from the cases; `expect.sax_windows`
+  lists the pinned words. All 2,325 windows agree at the pins.
+- **RePair round trip (CONF-2).** For Java the harness now expands R0 through each rule's
+  `rule_string` itself, compares it with the input it loaded from the case, and checks
+  each rule's expansion; before, it compared the driver's `decompressed` with the
+  driver's `input`, so a grammar whose rules did not expand to the input passed. saxpy
+  and jmotif-R (R-4) report each rule's name as its `rule_string`, so for Python and R the
+  harness expands R0's `rule_string` one level, through each rule's
+  `expanded_rule_string`, and compares that with the input; a wrong R0 now fails there
+  too. Whether each of their rules follows from its right-hand side stays unchecked, and
+  those lines print `OK (per-rule expansions unchecked)`. The digram check now runs on R0 in the harness instead of trusting the driver's flag, and a
+  missing `decompressed` or `input` fails instead of comparing `None` with `None`.
+- **RRA HOT-SAX anchor is pinned (CONF-30).** Both ecg0606 RRA cases expect
+  `hotsax_top_position` 430, the brute-force discord at windows 100 and 120. Before, each
+  driver's own HOT-SAX result was the anchor, so a driver whose HOT-SAX and RRA moved to
+  the same wrong region passed.
+- **README:** the window-150 sentence said only Java's top region moves; all three
+  languages miss `[400, 560)` there (CONF-33). The observed overlap range now reads
+  "at least 0.98" (was "0.84–1.0", which no current run produces).
 - **Pins:** every repo -> its release commit: jmotif-sax-2.0.3, jmotif-gi-2.1.0, sax-vsm-2.1.1,
   grammarviz2 v3.0.6, jmotif-R 1.3.3 (`dd3e7e8`; accepted by CRAN on
   2026-12-04, tag v1.3.3), saxpy v2.1.0. All 65
@@ -61,6 +110,46 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **`export_goldens.py` (CONF-5).** It ran every case through saxpy, crashed with
+  `KeyError: 'series'` on the first Sequitur case after rewriting 14 case files, and set
+  `generated_by` to saxpy on RePair, SAX-VSM and RRA cases it had not regenerated. It now
+  regenerates only discord and `sax_via_window` cases aligned to Python, skips xfail
+  cases, and writes a file only when a golden changed. A changed file is still rewritten
+  with `json.dumps(indent=2)`.
+- **Discord goldens at full precision (CONF-20).** Four discord cases
+  (`discord_bruteforce_ecg800`, `_ecg_full`, `_ecg_slice`, `discord_hotsax_ecg_full`)
+  pinned `nn_distance` values rounded or from an older saxpy, so `export_goldens.py`
+  changed them in the last digits (ecg800: 5.329944 -> 5.329943760961585). They now hold
+  the values saxpy gives at its pin, and a rerun of the script changes no file. Positions
+  are unchanged and every language still passes within the 1e-6 tolerance.
+- **RRA region checks bound the span (CONF-1).** Since 2026-07-21 every RRA overlap was
+  divided by the window only, so a top span over the whole series passed the HOT-SAX,
+  ground-truth and consensus checks. The overlap must now also be at least the threshold
+  share of the RRA span's own length (and, for consensus, of both spans). A whole-series
+  span fails; the spans the drivers report at the pins pass with shares of 0.98 or more.
+- **Unknown `expect` keys are errors (CONF-4).** `verify()` ignored keys it did not know,
+  so a misspelled key or an empty `expect` block passed any output, and `correct`/`total`
+  were checked only next to `accuracy`. Unknown keys, a block with no checks and a check
+  set to `false` now fail. `schema/case.schema.json` describes the `expect` and `params`
+  keys of each operation, uses `prefixItems` for `slice` (2020-12), requires a non-empty
+  `aligned`, and is checked against every case in the unit tests.
+- **`--case` paths (CONF-32).** A relative `--case` path was read by `run_all.py` from the
+  current directory but passed unchanged to the Python and R drivers, which run in the
+  repository root, so `--case repair_abab.json` from `cases/` failed (Python
+  `FileNotFoundError`, R a JSON parse error). `run_all.py` and both drivers now accept a
+  path relative to the current directory or to `cases/` and name both places when the
+  file is missing.
+- **`bootstrap.sh` picks jars by the built version (CONF-9).** Jars were found by globbing
+  `target/`, which is never cleaned, and taking the lexically last (jmotif-sax, sax-vsm,
+  GrammarViz) or first (jmotif-gi) match. With `jmotif-gi-2.1.0.jar` left over next to
+  `jmotif-gi-2.1.1.jar`, bootstrap chose 2.1.0. It now builds each name from the pom's
+  `finalName` (maven-help-plugin 3.6.0) and stops if that jar is missing. If Maven cannot
+  read the name, bootstrap prints Maven's output and the project path before it stops.
+- **`bootstrap.sh` works offline and in paths with spaces (CONF-31).** It always ran
+  `git fetch`, so a re-bootstrap without access to the remote failed even with the pinned
+  commit present; it now skips the fetch when the pinned SHA is already in the clone
+  (branch and tag refs are still fetched). The unquoted jar globs split a path that
+  contained a space; the jar paths are now built and passed quoted.
 - **Removed the `VERSION` file.** It read 1.1.0, but the repo has no tags or versioned
   releases and nothing read the file.
 - **`bootstrap.sh` no longer writes to `~/.m2`.** It ran `mvn install` on the pinned

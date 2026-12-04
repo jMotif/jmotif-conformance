@@ -1,0 +1,174 @@
+"""Unit tests for scripts/run_all.py: counting, exit status, xfail, case paths."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from case_lib import resolve_case_path  # noqa: E402
+from run_all import run_cases  # noqa: E402
+
+GOOD = {"top_discord": {"start": 430, "end": 531}, "hotsax_top_position": 430}
+BAD = {"top_discord": {"start": 1800, "end": 1901}, "hotsax_top_position": 1800}
+
+
+def _case(tmp_path: Path, name: str = "c", **fields) -> Path:
+    case = {
+        "id": name,
+        "operation": "rra_discord",
+        "params": {"window": 100},
+        "expect": {
+            "hotsax_top_position": 430,
+            "rra_overlaps_hotsax_window": True,
+            "rra_consensus_min_fraction": 0.5,
+        },
+        "aligned": ["java", "r", "python"],
+    }
+    case.update(fields)
+    path = tmp_path / f"{name}.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    return path
+
+
+def _runner(outputs: dict):
+    def run(impl, case_path, case, root):
+        out = outputs[impl]
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+    return run
+
+
+ALL = ["java", "r", "python"]
+
+
+def test_all_pass(tmp_path, capsys):
+    tally = run_cases([_case(tmp_path)], ALL, tmp_path, _runner(dict.fromkeys(ALL, GOOD)))
+    assert (tally.checks, tally.passed, tally.failed) == (4, 4, 0) and tally.ok()
+    assert tally.summary() == "4 checks: 4 passed, 0 failed, 0 expected failures"
+
+
+def test_failure_fails_the_run(tmp_path):
+    outputs = {"java": BAD, "r": GOOD, "python": GOOD}
+    tally = run_cases([_case(tmp_path)], ALL, tmp_path, _runner(outputs))
+    assert tally.failed == 2 and not tally.ok()  # java and the consensus
+
+
+def test_zero_checks_is_an_error(tmp_path, capsys):
+    """--impl r on a Java-only case runs nothing; that must not exit 0."""
+    path = _case(tmp_path, aligned=["java"])
+    tally = run_cases([path], ["r"], tmp_path, _runner({}))
+    assert tally.checks == 0 and tally.skipped == 1 and not tally.ok()
+    assert "SKIP (aligned: java)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("aligned", [[], ["pyhton"], None, "java"])
+def test_bad_aligned_is_an_error(tmp_path, capsys, aligned):
+    path = _case(tmp_path, aligned=aligned)
+    if aligned is None:
+        data = json.loads(path.read_text())
+        del data["aligned"]
+        path.write_text(json.dumps(data))
+    tally = run_cases([path], ALL, tmp_path, _runner(dict.fromkeys(ALL, GOOD)))
+    assert tally.failed == 1 and tally.passed == 0 and not tally.ok()
+    assert "ERROR" in capsys.readouterr().out
+
+
+def test_unknown_expect_key_is_an_error(tmp_path):
+    path = _case(tmp_path, expect={"rra_overlaps_hotsax_windw": True})
+    tally = run_cases([path], ALL, tmp_path, _runner(dict.fromkeys(ALL, GOOD)))
+    assert tally.failed == 1 and not tally.ok()
+
+
+XFAIL = {"reason": "known divergence", "findings": ["X-1"], "checks": ["java", "consensus"]}
+
+
+def test_listed_failures_are_expected(tmp_path, capsys):
+    outputs = {"java": BAD, "r": GOOD, "python": GOOD}
+    tally = run_cases([_case(tmp_path, xfail=XFAIL)], ALL, tmp_path, _runner(outputs))
+    assert (tally.passed, tally.failed, tally.xfailed, tally.xpassed) == (2, 0, 2, 0)
+    assert tally.ok()
+    assert "CASE c XFAIL (X-1): still failing java, consensus" in capsys.readouterr().out
+
+
+def test_unlisted_failure_in_an_xfail_case_fails(tmp_path, capsys):
+    """A new failure outside xfail.checks is a FAIL, not an expected failure."""
+    outputs = {"java": BAD, "r": GOOD, "python": RuntimeError("driver crashed")}
+    tally = run_cases([_case(tmp_path, xfail=XFAIL)], ALL, tmp_path, _runner(outputs))
+    assert (tally.failed, tally.xfailed) == (1, 2) and not tally.ok()
+    assert "CASE c IMPL python ... FAIL" in capsys.readouterr().out
+
+
+def test_partial_flip_is_reported_and_fails_the_run(tmp_path, capsys):
+    """Java is fixed, consensus still fails: say which, and fail (the list is stale)."""
+    outputs = {"java": GOOD, "r": GOOD, "python": BAD}
+    xfail = dict(XFAIL, checks=["java", "python", "consensus"])
+    tally = run_cases([_case(tmp_path, xfail=xfail)], ALL, tmp_path, _runner(outputs))
+    out = capsys.readouterr().out
+    assert "CASE c IMPL java ... XPASS" in out
+    assert "still failing python, consensus; now passing java (remove from xfail.checks)" in out
+    assert (tally.xfailed, tally.xpassed, tally.xpass_fatal) == (2, 1, 1) and not tally.ok()
+    assert "1 unexpected passes" in tally.summary()
+
+
+def test_xpass_in_a_partial_run_is_not_a_failure(tmp_path, capsys):
+    """With --impl java the consensus check cannot run; report the XPASS, do not fail."""
+    tally = run_cases([_case(tmp_path, xfail=XFAIL)], ["java"], tmp_path, _runner({"java": GOOD}))
+    assert (tally.xpassed, tally.xpass_fatal) == (1, 0) and tally.ok()
+    assert "(partial run; not a failure)" in capsys.readouterr().out
+    assert "(1 in partial runs, not failures)" in tally.summary()
+
+
+@pytest.mark.parametrize(
+    "xfail",
+    [
+        {"reason": "no findings", "checks": ["java"]},
+        {"reason": "no checks", "findings": ["X-1"]},
+        {"reason": "bad check", "findings": ["X-1"], "checks": ["pyhton"]},
+        {"reason": "empty", "findings": ["X-1"], "checks": []},
+    ],
+)
+def test_malformed_xfail_is_an_error(tmp_path, xfail):
+    path = _case(tmp_path, xfail=xfail)
+    tally = run_cases([path], ALL, tmp_path, _runner(dict.fromkeys(ALL, BAD)))
+    assert tally.failed == 1 and tally.xfailed == 0 and not tally.ok()
+
+
+def test_xfail_consensus_needs_a_consensus_check(tmp_path):
+    path = _case(
+        tmp_path,
+        expect={"hotsax_top_position": 430},
+        xfail={"reason": "r", "findings": ["X-1"], "checks": ["consensus"]},
+    )
+    tally = run_cases([path], ALL, tmp_path, _runner(dict.fromkeys(ALL, GOOD)))
+    assert tally.failed == 1 and not tally.ok()
+
+
+# --- CONF-32: --case paths --------------------------------------------------------------
+
+
+def test_case_path_relative_to_cases_dir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert resolve_case_path("repair_abab.json") == ROOT / "cases" / "repair_abab.json"
+
+
+def test_case_path_relative_to_cwd(monkeypatch):
+    monkeypatch.chdir(ROOT / "cases")
+    assert resolve_case_path("repair_abab.json") == ROOT / "cases" / "repair_abab.json"
+    monkeypatch.chdir(ROOT)
+    assert resolve_case_path("cases/repair_abab.json") == ROOT / "cases" / "repair_abab.json"
+    assert resolve_case_path(os.path.join("..", ROOT.name, "cases", "repair_abab.json")).is_file()
+
+
+def test_case_path_missing_gives_a_clear_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(FileNotFoundError, match="case file not found: nope.json"):
+        resolve_case_path("nope.json")

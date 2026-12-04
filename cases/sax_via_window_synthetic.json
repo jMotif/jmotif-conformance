@@ -8,14 +8,16 @@
     "paa": 3,
     "alphabet": 3,
     "threshold": 0.01,
-    "nr_strategy": "NONE",
-    "pinned_indices": [0, 53]
+    "nr_strategy": "NONE"
   },
   "expect": {
     "sax_windows": [
       {"index": 0, "word": "cca"},
-      {"index": 53, "word": "acc"}
-    ]
+      {"index": 53, "word": "acc"},
+      {"index": 54, "word": "acc"}
+    ],
+    "sax_window_count": 55,
+    "sax_windows_agree": true
   },
   "aligned": ["java", "r", "python"],
   "generated_by": "saxpy 2.0.0 / jmotif-R test_SAX_via_window"

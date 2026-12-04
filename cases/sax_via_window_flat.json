@@ -1,0 +1,40 @@
+{
+  "id": "sax_via_window_flat",
+  "series": "datasets/flat_window_18.csv",
+  "slice": [0, null],
+  "operation": "sax_via_window",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "sax_windows": [
+      {"index": 0, "word": "ccc"},
+      {"index": 1, "word": "cca"},
+      {"index": 2, "word": "dda"},
+      {"index": 3, "word": "dba"},
+      {"index": 4, "word": "daa"},
+      {"index": 5, "word": "dbb"},
+      {"index": 6, "word": "ccc"},
+      {"index": 7, "word": "bbd"},
+      {"index": 8, "word": "aad"},
+      {"index": 9, "word": "acd"},
+      {"index": 10, "word": "add"},
+      {"index": 11, "word": "acc"},
+      {"index": 12, "word": "ccc"}
+    ],
+    "sax_window_count": 13,
+    "sax_windows_agree": true
+  },
+  "aligned": ["java", "r", "python"],
+  "xfail": {
+    "reason": "Windows 0 (constant 5.0), 6 (ramp 0..0.005) and 12 (ramp 5.000..5.005) have a standard deviation below the 0.01 threshold. The maintainer decided that such a window z-normalizes to zeros, as jmotif-sax does, which gives 'ccc' for all three. saxpy centres the window without scaling and gives 'bcc' at windows 6 and 12 (PY-26). jmotif-R keeps the raw values and gives 'ddd' at windows 0 and 12; no jmotif-R finding covers this rule yet.",
+    "findings": ["PY-26", "CONF-25"],
+    "checks": ["python", "r", "consensus"]
+  },
+  "description": "Sub-threshold z-normalization with an even alphabet; words are jmotif-sax's, which follow the zeros rule. Windows 1-5 and 7-11 straddle a step and normalize as usual.",
+  "generated_by": "jmotif-sax 2.0.3 (zeros rule)"
+}

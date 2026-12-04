@@ -4,9 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.seninp.gi.logic.GrammarRuleRecord;
 import net.seninp.gi.logic.GrammarRules;
 import net.seninp.gi.repair.RePairFactory;
@@ -30,8 +29,6 @@ import net.seninp.jmotif.sax.registry.LargeWindowAlgorithm;
  */
 public class ConformanceRunner {
 
-  private static final Pattern INT_LIST = Pattern.compile("\\[\\s*(\\d+(?:\\s*,\\s*\\d+)*)\\s*\\]");
-
   public static void main(String[] args) throws Exception {
     if (args.length < 1) {
       usage();
@@ -48,7 +45,6 @@ public class ConformanceRunner {
     int numDiscords = 2;
     double threshold = 0.01;
     String nrStrategy = "NONE";
-    List<Integer> pinned = new ArrayList<>();
 
     for (int i = 1; i < args.length; i++) {
       switch (args[i]) {
@@ -85,9 +81,6 @@ public class ConformanceRunner {
         case "--nr-strategy":
           nrStrategy = args[++i];
           break;
-        case "--pinned-indices":
-          pinned = parseIntList(args[++i]);
-          break;
         default:
           throw new IllegalArgumentException("unknown flag: " + args[i]);
       }
@@ -122,7 +115,7 @@ public class ConformanceRunner {
           printDiscordResult(hotSax(series, window, paa, alphabet, numDiscords, threshold, nrStrategy));
         }
         else {
-          printSaxResult(saxViaWindow(series, window, paa, alphabet, threshold, nrStrategy), pinned);
+          printSaxResult(saxViaWindow(series, window, paa, alphabet, threshold, nrStrategy));
         }
         break;
       default:
@@ -179,18 +172,6 @@ public class ConformanceRunner {
 
   private static NumerosityReductionStrategy parseNrStrategy(String value) {
     return NumerosityReductionStrategy.valueOf(value.toUpperCase());
-  }
-
-  private static List<Integer> parseIntList(String raw) {
-    Matcher matcher = INT_LIST.matcher(raw.trim());
-    if (!matcher.matches()) {
-      throw new IllegalArgumentException("expected [1,2,3] style list, got: " + raw);
-    }
-    List<Integer> out = new ArrayList<>();
-    for (String part : matcher.group(1).split(",")) {
-      out.add(Integer.parseInt(part.trim()));
-    }
-    return out;
   }
 
   private static boolean r0NoRepeatedDigram(String r0RuleString) {
@@ -263,10 +244,12 @@ public class ConformanceRunner {
     System.out.println(sb);
   }
 
-  private static void printSaxResult(SAXRecords records, List<Integer> pinned) {
+  private static void printSaxResult(SAXRecords records) {
+    List<Integer> indices = new ArrayList<>(records.getIndexes());
+    Collections.sort(indices);
     StringBuilder sb = new StringBuilder("{\"sax_windows\":[");
-    for (int i = 0; i < pinned.size(); i++) {
-      int index = pinned.get(i);
+    for (int i = 0; i < indices.size(); i++) {
+      int index = indices.get(i);
       if (i > 0) {
         sb.append(',');
       }
@@ -289,7 +272,7 @@ public class ConformanceRunner {
     System.err.println("usage: ConformanceRunner <operation> [--repo-root PATH] "
         + "[--series PATH | --sax-string-file PATH] "
         + "[--slice-start N] [--slice-end N] [--window N] [--paa N] [--alphabet N] "
-        + "[--num-discords N] [--threshold X] [--nr-strategy NAME] [--pinned-indices [0,1]]");
+        + "[--num-discords N] [--threshold X] [--nr-strategy NAME]");
     System.exit(2);
   }
 }

@@ -10,11 +10,11 @@
   },
   "expect": {
     "discords": [
-      {"position": 430, "nn_distance": 5.329944},
-      {"position": 318, "nn_distance": 4.337772}
+      {"position": 430, "nn_distance": 5.329943760961585},
+      {"position": 318, "nn_distance": 4.337771594781804}
     ],
     "tolerance": {"nn_distance": 1e-6}
   },
   "aligned": ["java", "r", "python"],
-  "generated_by": "saxpy 2.0.0 (800-pt prefix)"
+  "generated_by": "saxpy 2.0.0 (800-pt prefix); nn_distance refreshed by export_goldens.py at the saxpy pin"
 }

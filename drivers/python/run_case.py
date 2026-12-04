@@ -11,7 +11,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from case_lib import load_case, load_sax_string, load_series, load_ucr_data, nr_strategy_python, repo_root  # noqa: E402
+from case_lib import (  # noqa: E402
+    load_case,
+    load_sax_string,
+    load_series,
+    load_ucr_data,
+    nr_strategy_python,
+    repo_root,
+    resolve_case_path,
+)
 from repair_lib import normalize_repair_output  # noqa: E402
 
 
@@ -160,26 +168,21 @@ def run_case(case: dict) -> dict:
             nr_strategy=nr_strategy_python(params["nr_strategy"]),
             znorm_threshold=params["threshold"],
         )
-        windows = []
-        for index in params["pinned_indices"]:
-            word = None
-            for candidate, indices in sax.items():
-                if index in indices:
-                    word = candidate
-                    break
-            if word is None:
-                raise RuntimeError(f"no SAX word at index {index}")
-            windows.append({"index": int(index), "word": word})
-        return {"sax_windows": windows}
+        by_index = {int(index): word for word, indices in sax.items() for index in indices}
+        return {"sax_windows": [{"index": i, "word": by_index[i]} for i in sorted(by_index)]}
 
     raise ValueError(f"unsupported operation: {op}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("case_file", type=Path)
+    parser.add_argument("case_file", help="case file, relative to the current directory or to cases/")
     args = parser.parse_args()
-    case = load_case(args.case_file)
+    try:
+        case = load_case(resolve_case_path(args.case_file))
+    except FileNotFoundError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     print(json.dumps(run_case(case), sort_keys=True))
     return 0
 
