@@ -45,7 +45,7 @@ jobs:
 
       - name: Unit-test the harness
         run: |
-          python -m pip install --quiet pytest
+          python -m pip install --quiet pytest jsonschema
           python -m pytest tests -q
 
       - name: Install system deps for Rcpp

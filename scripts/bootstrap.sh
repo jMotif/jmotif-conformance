@@ -73,9 +73,15 @@ maybe_clone() {
     fi
   fi
   log "checking out ${ref} in ${dir}"
-  # --force on fetch: a moved tag upstream (e.g. a re-cut release tag) must win
-  # over a stale local one, or the pin checkout fails.
-  git -C "${dir}" fetch --quiet --force --tags origin
+  # A pinned commit SHA that the clone already has needs no fetch, so a re-bootstrap
+  # works offline. Branches and tags can move upstream and are always fetched.
+  if [[ "${ref}" =~ ^[0-9a-f]{40}$ ]] && git -C "${dir}" cat-file -e "${ref}^{commit}" 2>/dev/null; then
+    log "${ref} already present in ${dir}; not fetching"
+  else
+    # --force on fetch: a moved tag upstream (e.g. a re-cut release tag) must win
+    # over a stale local one, or the pin checkout fails.
+    git -C "${dir}" fetch --quiet --force --tags origin
+  fi
   git -C "${dir}" checkout --quiet "${ref}"
   # Only fast-forward when tracking a branch; a pinned SHA leaves a detached
   # HEAD (rev-parse --abbrev-ref == "HEAD") and pulling would defeat the pin.
@@ -108,6 +114,24 @@ maybe_clone "https://github.com/seninp/saxpy.git" "${SAXPY_DIR}" "${SAXPY_REF:-m
 MVN_REPO="${ROOT}/.build/m2"
 mvn_() { mvn -Dmaven.repo.local="${MVN_REPO}" "$@"; }
 
+# The jar a build produced, named from the pom's finalName (artifactId-version), not
+# from a glob: target/ is never cleaned, so after a version bump it still holds the
+# previous release's jar, and a glob can pick that one.
+MVN_HELP="org.apache.maven.plugins:maven-help-plugin:3.6.0"
+final_name() {
+  mvn_ -q -f "$1/pom.xml" "${MVN_HELP}:evaluate" -Dexpression=project.build.finalName -DforceStdout
+}
+built_jar() {
+  local name jar
+  name="$(final_name "$1")" || exit 1
+  jar="$1/target/${name}$2.jar"
+  if [[ ! -f "${jar}" ]]; then
+    echo "expected jar not found after the build: ${jar}" >&2
+    exit 1
+  fi
+  echo "${jar}"
+}
+
 # jmotif-sax version bundled in a fat jar (empty if none or unknown).
 bundled_sax_version() {
   unzip -p "$1" META-INF/maven/net.seninp/jmotif-sax/pom.properties 2>/dev/null |
@@ -116,15 +140,13 @@ bundled_sax_version() {
 
 log "building jmotif-sax (install to ${MVN_REPO} for jmotif-gi and grammarviz2)"
 mvn_ -q -f "${JMOTIF_JAVA_DIR}/pom.xml" install -P single -DskipTests
-JAVA_JAR="${JMOTIF_JAVA_DIR}/target/jmotif-sax-"*"-jar-with-dependencies.jar"
-JAVA_JAR="$(ls -1 ${JAVA_JAR} | tail -n 1)"
-SAX_VERSION="$(basename "${JAVA_JAR}" | sed -E 's/^jmotif-sax-(.+)-jar-with-dependencies\.jar$/\1/')"
-SAX_JAR="${JMOTIF_JAVA_DIR}/target/jmotif-sax-${SAX_VERSION}.jar"
+JAVA_JAR="$(built_jar "${JMOTIF_JAVA_DIR}" -jar-with-dependencies)"
+SAX_JAR="$(built_jar "${JMOTIF_JAVA_DIR}" "")"
+SAX_VERSION="$(basename "${SAX_JAR}" .jar | sed -E 's/^jmotif-sax-//')"
 
 log "building jmotif-gi (install to ${MVN_REPO} for grammarviz2)"
 mvn_ -q -f "${JMOTIF_GI_DIR}/pom.xml" install -DskipTests
-GI_JAR="${JMOTIF_GI_DIR}/target/jmotif-gi-"*".jar"
-GI_JAR="$(ls -1 ${GI_JAR} | grep -v -E 'sources|javadoc' | head -n 1)"
+GI_JAR="$(built_jar "${JMOTIF_GI_DIR}" "")"
 GI_CP="$(mvn_ -q -f "${JMOTIF_GI_DIR}/pom.xml" -Dmdep.outputFile=/dev/stdout dependency:build-classpath)"
 # jmotif-gi resolves the jmotif-sax its pom declares, which can be a Central
 # release rather than the pinned checkout. The Java driver tests the pinned
@@ -134,13 +156,11 @@ GI_CP="$(tr ':' '\n' <<<"${GI_CP}" | { grep -v '/net/seninp/jmotif-sax/' || true
 
 log "building sax-vsm"
 mvn_ -q -f "${SAX_VSM_DIR}/pom.xml" package -P single -DskipTests
-SAX_VSM_JAR="${SAX_VSM_DIR}/target/sax-vsm-"*"-jar-with-dependencies.jar"
-SAX_VSM_JAR="$(ls -1 ${SAX_VSM_JAR} | tail -n 1)"
+SAX_VSM_JAR="$(built_jar "${SAX_VSM_DIR}" -jar-with-dependencies)"
 
 log "building grammarviz2 (RRA)"
 mvn_ -q -f "${GRAMMARVIZ_DIR}/pom.xml" package -P single -DskipTests
-GRAMMARVIZ_JAR="${GRAMMARVIZ_DIR}/target/grammarviz2-"*"-jar-with-dependencies.jar"
-GRAMMARVIZ_JAR="$(ls -1 ${GRAMMARVIZ_JAR} | tail -n 1)"
+GRAMMARVIZ_JAR="$(built_jar "${GRAMMARVIZ_DIR}" -jar-with-dependencies)"
 
 # Which jmotif-sax each Java consumer runs. A fat jar bundles the version its pom
 # declares: the pinned build when that matches the pinned version, otherwise the

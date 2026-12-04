@@ -32,6 +32,43 @@ def decompress_r0(r0_rule_string: str, rules_by_id: dict[int, dict[str, str]]) -
     return text
 
 
+def expand_rule_strings(
+    r0_rule_string: str, rules: list[dict[str, Any]]
+) -> tuple[str, dict[int, str]]:
+    """Expand R0 through each rule's right-hand side (rule_string).
+
+    Unlike decompress_r0, this never reads a library's expanded_rule_string, so the
+    result is the harness's own expansion of the grammar. Returns the expanded R0 and
+    the expansion of every rule k >= 1. Raises ValueError when a rule refers to itself
+    (directly or through other rules) or to a rule the output does not contain.
+    """
+    rhs = {int(r["rule_id"]): str(r.get("rule_string", "")).split() for r in rules}
+    rhs.pop(0, None)
+    done: dict[int, list[str]] = {}
+
+    def expand(rid: int, path: tuple[int, ...]) -> list[str]:
+        if rid in done:
+            return done[rid]
+        if rid in path:
+            raise ValueError(f"rule R{rid} refers to itself")
+        if rid not in rhs:
+            raise ValueError(f"R{rid} is not a rule in the output")
+        out: list[str] = []
+        for tok in rhs[rid]:
+            out.extend(expand(int(tok[1:]), path + (rid,)) if _is_rule(tok) else [tok])
+        done[rid] = out
+        return out
+
+    r0: list[str] = []
+    for tok in r0_rule_string.split():
+        r0.extend(expand(int(tok[1:]), ()) if _is_rule(tok) else [tok])
+    return " ".join(r0), {rid: " ".join(expand(rid, ())) for rid in rhs}
+
+
+def _is_rule(token: str) -> bool:
+    return token.startswith("R") and token[1:].isdigit()
+
+
 def r0_no_repeated_digram(r0_rule_string: str) -> bool:
     tokens = r0_rule_string.split()
     if len(tokens) < 2:

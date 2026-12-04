@@ -1,0 +1,24 @@
+{
+  "id": "sax_via_window_flat",
+  "series": "datasets/flat_window_12.csv",
+  "slice": [0, null],
+  "operation": "sax_via_window",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "sax_window_count": 7,
+    "sax_windows_agree": true
+  },
+  "aligned": ["java", "r", "python"],
+  "xfail": {
+    "reason": "Window 0 is constant (5.0) and window 6 a ramp 0..0.005, both with a standard deviation below the 0.01 threshold. jmotif-sax maps such a window to zeros, saxpy centres it without scaling, jmotif-R keeps the raw values, so the three give three different word sequences. No word is pinned until the maintainer decides the rule.",
+    "findings": ["SAX-26", "PY-26", "CONF-25"]
+  },
+  "description": "Sub-threshold z-normalization with an even alphabet. Windows 1-5 straddle the step and normalize as usual.",
+  "generated_by": "hand-written"
+}

@@ -8,16 +8,18 @@
     "paa": 4,
     "alphabet": 3,
     "threshold": 0.01,
-    "nr_strategy": "NONE",
-    "pinned_indices": [0, 8, 13, 20]
+    "nr_strategy": "NONE"
   },
   "expect": {
     "sax_windows": [
       {"index": 0, "word": "aabc"},
       {"index": 8, "word": "aacc"},
       {"index": 13, "word": "aacc"},
-      {"index": 20, "word": "abcb"}
-    ]
+      {"index": 20, "word": "abcb"},
+      {"index": 2269, "word": "abcc"}
+    ],
+    "sax_window_count": 2270,
+    "sax_windows_agree": true
   },
   "aligned": ["java", "r", "python"],
   "generated_by": "saxpy 2.0.0 (CLI default params)"

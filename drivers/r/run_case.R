@@ -11,7 +11,20 @@ if (length(args) != 1) {
 }
 
 repo_root <- Sys.getenv("JMOTIF_CONFORMANCE_ROOT", unset = normalizePath("."))
-case <- fromJSON(args[1], simplifyVector = FALSE)
+
+# The case file may be given relative to the current directory or to cases/.
+# fromJSON() parses a string that is not a file as JSON text, so check first.
+resolve_case_path <- function(name, root) {
+  for (candidate in c(name, file.path(root, "cases", name))) {
+    if (file.exists(candidate) && !dir.exists(candidate)) {
+      return(normalizePath(candidate))
+    }
+  }
+  stop(sprintf("case file not found: %s (looked in %s and %s)",
+               name, getwd(), file.path(root, "cases")), call. = FALSE)
+}
+
+case <- fromJSON(resolve_case_path(args[1], repo_root), simplifyVector = FALSE)
 
 load_series <- function(case, root) {
   path <- file.path(root, case$series)
@@ -253,9 +266,9 @@ run_case <- function(case, root) {
       nr_strategy_r(params$nr_strategy),
       params$threshold
     )
-    windows <- lapply(params$pinned_indices, function(index) {
-      idx <- as.character(index)
-      list(index = as.integer(index), word = sax[[idx]])
+    indices <- sort(as.integer(names(sax)))
+    windows <- lapply(indices, function(index) {
+      list(index = index, word = sax[[as.character(index)]])
     })
     return(list(sax_windows = windows))
   }

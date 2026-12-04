@@ -13,6 +13,7 @@
     "seed": 0
   },
   "expect": {
+    "hotsax_top_position": 430,
     "rra_overlaps_hotsax_window": true,
     "rra_min_overlap_fraction": 0.5,
     "rra_ground_truth": {
