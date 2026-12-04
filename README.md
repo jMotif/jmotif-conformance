@@ -53,11 +53,12 @@ Run a single implementation or case:
 `--impl` takes `java`, `r`, `python`, or `all` (the default). `--case` takes a path relative
 to the current directory or to `cases/`.
 
-The run prints one line per check (`OK`, `FAIL`, or `XFAIL` for an expected failure) and
-ends with the totals, for example `79 checks: 70 passed, 0 failed, 9 expected failures`. It
+The run prints one line per check (`OK`, `FAIL`, `XFAIL` for an expected failure, `XPASS`
+for an expected failure that passed) and
+ends with the totals, for example `79 checks: 68 passed, 0 failed, 11 expected failures`. It
 exits non-zero when a check fails, when a case is malformed (an unknown `expect` key, a
 missing or empty `aligned` list, an unknown language name), when an expected failure
-passes, or when no check ran at all.
+passes in a full run, or when no check ran at all.
 
 ## Layout
 
@@ -86,7 +87,7 @@ implementation. Cases fall into two tiers by how closely the languages can agree
 | `sax_via_window` (`NONE`) | A | every window's SAX word, the same in all three languages; the number of windows; pinned words, including the last window | exact |
 | `discord_bruteforce` | A | discord `position`; `nn_distance` | `nn_distance` 1e-6 |
 | `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; HOT-SAX top ∈ brute-force top discord | `nn_distance` 1e-6 |
-| `repair` | A | R0 has no repeated digram; decompress == input (Python and R: self-reported, see below); R0 rule string on tie-free inputs | exact |
+| `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string on tie-free inputs | exact |
 | `sequitur` (Java only) | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
 | `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` | `accuracy` 1e-12 |
 | `rra_discord` | B | see the tier-B table below | ≥ 50% overlap |
@@ -102,13 +103,15 @@ decompression round-trip and the no-repeated-digram guarantee on R0 instead of p
 IDs. The harness computes the digram check from R0 itself. The Sequitur goldens are the
 grammars from the Nevill-Manning & Witten paper plus the shared RePair paper string.
 
-The round trip is independent only for Java. The harness expands R0 through each rule's
-right-hand side (`rule_string`), compares the result with the input it loaded from the
-case, and checks every rule's expansion. saxpy and jmotif-R report each rule's own name
-as its `rule_string` (jmotif-R finding R-4; saxpy has the same behaviour), so for Python
-and R the harness can only compare the library's own expansion of R0 with the input.
-Those checks print `OK (round-trip self-reported)`. A grammar whose rules do not expand
-to the input still passes for Python and R as long as the library's R0 expansion is right.
+The harness expands each grammar itself and compares the result with the input it
+loaded from the case. For Java it expands R0 recursively through each rule's right-hand
+side (`rule_string`) and also checks that every rule's `expanded_rule_string` follows from
+its right-hand side. saxpy and jmotif-R report each rule's own name as its `rule_string`
+(jmotif-R finding R-4; saxpy has the same behaviour), so for Python and R the harness
+expands R0's `rule_string` one level, through each rule's `expanded_rule_string`; it never
+reads R0's own expansion. A wrong R0 or a wrong rule expansion used by R0 fails. Whether
+each rule's expansion follows from its right-hand side cannot be checked for these two;
+their checks print `OK (per-rule expansions unchecked)`.
 
 SAX-VSM cases pin train/test accuracy (`correct`, `total`, `accuracy`, `error`) at fixed
 parameters on CBF and Gun_Point.
@@ -144,22 +147,26 @@ pruned-RRA CLI path.
 
 ## Expected failures
 
-A case with an `xfail` entry records a known disagreement:
+A case with an `xfail` entry records a known disagreement and names the checks that are
+expected to fail, each a language or `consensus`:
 
 ```json
-"xfail": {"reason": "what fails and why", "findings": ["PY-1", "R-3"]}
+"xfail": {"reason": "what fails and why", "findings": ["PY-1", "R-3"],
+          "checks": ["python", "r", "consensus"]}
 ```
 
-Its failing checks print `XFAIL` and do not fail the run. The run fails if every check of
-an xfail case passes (`XPASS`), so the entry is removed when the fixes land. A partial run
-(`--impl` with one language) cannot see a cross-language failure and does not report
-`XPASS`. A malformed xfail case is an error like any other. `export_goldens.py` skips
-xfail cases.
+A listed check that fails prints `XFAIL` and does not fail the run. A check that is not
+listed is judged as in any other case, so a new failure there prints `FAIL`. A listed
+check that passes prints `XPASS`, and the case line names it under "now passing". When
+every listed check ran, an `XPASS` fails the run, so the list is updated when a fix lands.
+In a partial run (`--impl` with one language) the consensus check cannot run, and an
+`XPASS` is reported without failing the run. A malformed xfail entry is an error like any
+other. `export_goldens.py` skips xfail cases.
 
 | Case | Findings | Fails at the pins |
 |------|----------|-------------------|
-| `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7, CONF-26 | Java, R, Python and consensus: GrammarViz reports the uncovered tail `[262, 300)`, which holds the exact discord at 267; the ports report `[33, 66)` (Java), `[99, 131)` (R) and `[0, 16)` (Python) |
-| `sax_via_window_flat` | SAX-26, PY-26, CONF-25 | consensus: below the z-normalization threshold the three libraries give three different word sequences; no word is pinned until the rule is decided |
+| `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7, CONF-26 | Java, R, Python and consensus: GrammarViz reports the uncovered tail `[262, 300)`, which holds the exact discord at 267; the ports report `[33, 66)` (Java), `[99, 131)` (R) and `[0, 16)` (Python). The case checks overlap, not the exact span, until every port breaks RePair digram ties by first occurrence (GI-24) |
+| `sax_via_window_flat` | PY-26, CONF-25 | Python, R and consensus. Below the z-normalization threshold a window becomes zeros (the maintainer's rule, which jmotif-sax follows), so all 13 words are pinned. saxpy gives `bcc` at windows 6 and 12; jmotif-R gives `ddd` at windows 0 and 12 |
 | `rra_ecg_top_region_w150` | CONF-33 | Java, R, Python and consensus (see the RRA section) |
 
 ## Conventions
@@ -174,10 +181,21 @@ jmotif (R) 1.3.0:
 - distance ties break on the **lowest index**
 - trivial matches within ±(`window` − 1) are excluded
 
+Two further rules, decided by the maintainer on 2026-12-04, are not yet followed by every
+library:
+
+- a window whose standard deviation is below the threshold z-normalizes to **zeros**, as
+  in jmotif-sax (saxpy and jmotif-R differ; see `sax_via_window_flat`)
+- RePair substitutes left to right, as jmotif-gi does, and breaks ties between equally
+  frequent digrams by **first occurrence** (the ports differ, GI-24; see
+  `rra_rw300_seed152_exact_tail`)
+
 ## Regenerating goldens
 
 When all three implementations agree on an intentional behavior change, refresh the
-expectations from saxpy. After `./scripts/bootstrap.sh`, saxpy at its pinned commit is
+expectations from saxpy. The script rewrites only the cases whose goldens saxpy owns
+(`discord_bruteforce`, `discord_hotsax`, `sax_via_window` aligned to Python, not xfail),
+and only when a value changed. After `./scripts/bootstrap.sh`, saxpy at its pinned commit is
 installed in `.build/python-venv`:
 
 ```bash

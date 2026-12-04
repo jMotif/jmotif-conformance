@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from repair_lib import expand_rule_strings, r0_no_repeated_digram
+from repair_lib import decompress_r0, expand_rule_strings, r0_no_repeated_digram
 
 # expect keys that check one implementation's output (verify()).
 CHECK_KEYS = {
@@ -50,11 +50,12 @@ _ITEM_KEYS = {
 
 # TODO: saxpy (saxpy/repair.py:298 at 8aa2b4c; no finding id yet) and jmotif-R (finding
 # R-4; src/repair_rule.cpp:3-5 at dd3e7e8) report each rule k >= 1 with its own name as
-# rule_string ("R1" -> "R1"), so the harness cannot expand their grammars itself. Their
-# decompressed string is R0's expanded_rule_string from the library, so the round trip
-# is self-reported. Remove an implementation from this set once its library exposes
-# right-hand sides; the independent expansion in verify() then applies to it as well.
-SELF_REPORTED_ROUNDTRIP = {"python", "r"}
+# rule_string ("R1" -> "R1"), so the harness cannot expand those rules from right-hand
+# sides. For these implementations verify() expands R0's rule_string one level, through
+# each rule's expanded_rule_string, and compares that with the input; whether each rule's
+# expansion follows from its right-hand side stays unchecked. Remove an implementation
+# from this set once its library exposes right-hand sides.
+RULE_NAMES_AS_RHS = {"python", "r"}
 
 
 def _close(actual: float, expected: float, tol: float) -> bool:
@@ -95,11 +96,29 @@ def expect_errors(expect: Any) -> list[str]:
     return errors
 
 
-def roundtrip_self_reported(case: dict[str, Any], impl: str | None) -> bool:
-    """True when the decompress check for this impl rests on the library's own expansion."""
+def rule_expansions_unchecked(case: dict[str, Any], impl: str | None) -> bool:
+    """True when the round trip for this impl cannot check rules against right-hand sides."""
     return bool(case.get("expect", {}).get("decompress_equals_input")) and (
-        impl in SELF_REPORTED_ROUNDTRIP
+        impl in RULE_NAMES_AS_RHS
     )
+
+
+def _r0_expansion_errors(actual: dict[str, Any], text: str | None) -> list[str]:
+    """Expand R0's rule_string through each rule's expanded_rule_string (never R0's own)."""
+    r0 = actual.get("r0_rule_string")
+    rules = actual.get("rules")
+    if not isinstance(r0, str) or not isinstance(rules, list):
+        return ["missing r0_rule_string or rules for the R0 expansion"]
+    by_id = {int(rule["rule_id"]): rule for rule in rules}
+    missing = sorted(
+        {tok for tok in r0.split() if tok[:1] == "R" and tok[1:].isdigit()}
+        - {f"R{rid}" for rid in by_id if rid != 0}
+    )
+    if missing:
+        return [f"R0 refers to rules missing from the output: {', '.join(missing[:5])}"]
+    if text is not None and " ".join(decompress_r0(r0, by_id).split()) != text:
+        return ["R0 expanded through the rules' expanded_rule_string != input"]
+    return []
 
 
 def _grammar_errors(actual: dict[str, Any], text: str | None) -> list[str]:
@@ -162,7 +181,7 @@ def verify(
 ) -> list[str]:
     """Errors for one implementation's output; [] means every check passed.
 
-    ``impl`` selects the RePair round-trip rule (see SELF_REPORTED_ROUNDTRIP).
+    ``impl`` selects the RePair round-trip rule (see RULE_NAMES_AS_RHS).
     ``sax_input`` is the input string the harness loaded from the case itself.
     """
     expect = case["expect"]
@@ -205,8 +224,11 @@ def verify(
             errors.append("missing decompressed or input in output")
         elif decompressed != text:
             errors.append("decompressed string != input")
-        if impl not in SELF_REPORTED_ROUNDTRIP:
-            errors.extend(_grammar_errors(actual, text))
+        reference = sax_input if sax_input is not None else text
+        if impl in RULE_NAMES_AS_RHS:
+            errors.extend(_r0_expansion_errors(actual, reference))
+        else:
+            errors.extend(_grammar_errors(actual, reference))
 
     if expect.get("r0_no_repeated_digram"):
         # Computed here from R0, not taken from the driver's own flag.
@@ -321,7 +343,9 @@ def verify(
 
 
 def expects_consensus(case: dict[str, Any]) -> bool:
-    expect = case.get("expect", {})
+    expect = case.get("expect")
+    if not isinstance(expect, dict):
+        return False
     return expect.get("rra_consensus_min_fraction") is not None or bool(
         expect.get("sax_windows_agree")
     )

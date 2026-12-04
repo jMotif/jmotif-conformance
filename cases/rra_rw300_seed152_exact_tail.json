@@ -20,9 +20,10 @@
   },
   "aligned": ["java", "r", "python"],
   "xfail": {
-    "reason": "The last 38 points [262, 300) are covered by no grammar rule. GrammarViz keeps that uncovered tail as an RRA candidate and reports it, [262, 300), which holds the exact discord at 267. saxpy, jmotif-R and the Java driver drop an uncovered run that reaches the end of the series, so each reports another region. Under EXACT, saxpy and jmotif-R also map uncovered runs through the token index, which raises an index error on other seeds.",
-    "findings": ["PY-1", "PY-2", "R-3", "R-7", "CONF-26"]
+    "reason": "The last 38 points [262, 300) are covered by no grammar rule. GrammarViz keeps that uncovered tail as an RRA candidate and reports it, [262, 300), which holds the exact discord at 267. saxpy, jmotif-R and the Java driver drop an uncovered run that reaches the end of the series (PY-2, R-7, CONF-26), so each reports another region. Under EXACT, saxpy and jmotif-R also map uncovered runs through the token index (PY-1, R-3), which raises an index error on other seeds. With the tail kept (saxpy#28, jmotif-R#52) the exact span still differs across ports: two digrams of frequency 4 overlap at token 92, and the ports break that tie differently (GI-24), so R's last rule ends at 268 where saxpy's and GrammarViz's end at 262: saxpy#28 (b86b1fc) reports [262, 300), the same span as GrammarViz, and jmotif-R#52 (c6113b8) reports [268, 300). The case therefore checks overlap, not the exact span.",
+    "findings": ["PY-1", "PY-2", "R-3", "R-7", "CONF-26"],
+    "checks": ["java", "r", "python", "consensus"]
   },
-  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267.",
+  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. TODO: pin top_discord [262, 300) exactly once every port breaks RePair digram ties by first occurrence (maintainer's decision; GI-24).",
   "generated_by": "hand-written; GrammarViz 3.0.7 RRAIntervalBuilder path gives [262, 300)"
 }

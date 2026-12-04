@@ -123,7 +123,12 @@ final_name() {
 }
 built_jar() {
   local name jar
-  name="$(final_name "$1")" || exit 1
+  # Maven writes its errors to stdout, which the substitution captures; show them.
+  if ! name="$(final_name "$1")"; then
+    echo "cannot read the jar name of $1: mvn help:evaluate failed:" >&2
+    echo "${name}" >&2
+    exit 1
+  fi
   jar="$1/target/${name}$2.jar"
   if [[ ! -f "${jar}" ]]; then
     echo "expected jar not found after the build: ${jar}" >&2

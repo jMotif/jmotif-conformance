@@ -278,11 +278,30 @@ def test_repair_java_self_named_rule_cannot_be_expanded():
     assert any("refers to itself" in e for e in errs), errs
 
 
-def test_repair_python_r_round_trip_is_self_reported():
-    """saxpy and jmotif-R give rule names as rule_string; only their own expansion counts."""
+def test_repair_python_r_r0_expansion_passes():
+    """saxpy and jmotif-R give rule names as rule_string; R0 expands via expanded_rule_string."""
     out = _repair_out("", "a b", rule_string_is_name=True)
     for impl in ("python", "r"):
         assert verify(out, _repair_case(), impl=impl) == [], impl
+
+
+def test_repair_python_r_wrong_rule_expansion_fails():
+    """R0 'R1 R1' with R1 expanding to 'a c' gives 'a c a c', not the input."""
+    out = _repair_out("", "a c", rule_string_is_name=True)
+    for impl in ("python", "r"):
+        errs = verify(out, _repair_case(), impl=impl, sax_input="a b a b")
+        assert errs == ["R0 expanded through the rules' expanded_rule_string != input"], errs
+
+
+def test_repair_python_r_wrong_r0_fails():
+    """A wrong R0 fails even though the library's own R0 expansion equals the input."""
+    out = _repair_out("", "a b", rule_string_is_name=True)
+    out["r0_rule_string"] = out["rules"][0]["rule_string"] = "R1 a b"
+    case = {"params": {}, "expect": {"decompress_equals_input": True}}
+    assert verify(out, case, impl="python") == []  # 'a b a b' again: still the input
+    out["r0_rule_string"] = "R1 R2"
+    errs = verify(out, case, impl="r")
+    assert errs == ["R0 refers to rules missing from the output: R2"], errs
 
 
 def test_repair_missing_fields_fail():

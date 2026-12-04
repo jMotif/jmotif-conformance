@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from verify_output import expect_errors
+from verify_output import expect_errors, expects_consensus
 
 IMPLS = ("java", "r", "python")
 OPERATIONS = {
@@ -64,17 +64,37 @@ def case_errors(case: Any) -> list[str]:
             )
     errors.extend(expect_errors(case.get("expect")))
     if "xfail" in case:
-        xfail = case["xfail"]
-        if (
-            not isinstance(xfail, dict)
-            or set(xfail) != {"reason", "findings"}
-            or not isinstance(xfail["reason"], str)
-            or not xfail["reason"].strip()
-            or not isinstance(xfail["findings"], list)
-            or not xfail["findings"]
-            or not all(isinstance(f, str) and f for f in xfail["findings"])
-        ):
-            errors.append('xfail must be {"reason": "<text>", "findings": ["<id>", ...]}')
+        errors.extend(_xfail_errors(case))
+    return errors
+
+
+def _xfail_errors(case: dict[str, Any]) -> list[str]:
+    xfail = case["xfail"]
+    shape = (
+        'xfail must be {"reason": "<text>", "findings": ["<id>", ...], '
+        '"checks": ["java" | "r" | "python" | "consensus", ...]}'
+    )
+    if (
+        not isinstance(xfail, dict)
+        or set(xfail) != {"reason", "findings", "checks"}
+        or not isinstance(xfail["reason"], str)
+        or not xfail["reason"].strip()
+        or not isinstance(xfail["findings"], list)
+        or not xfail["findings"]
+        or not all(isinstance(f, str) and f for f in xfail["findings"])
+        or not isinstance(xfail["checks"], list)
+        or not xfail["checks"]
+        or len(set(map(str, xfail["checks"]))) != len(xfail["checks"])
+    ):
+        return [shape]
+    aligned = case.get("aligned") if isinstance(case.get("aligned"), list) else []
+    errors = []
+    for check in xfail["checks"]:
+        if check == "consensus":
+            if not expects_consensus(case):
+                errors.append("xfail.checks lists consensus, but the case has no consensus check")
+        elif check not in aligned:
+            errors.append(f"xfail.checks lists {check!r}, which is not in aligned")
     return errors
 
 

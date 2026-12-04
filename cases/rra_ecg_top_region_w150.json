@@ -25,7 +25,8 @@
   "aligned": ["java", "r", "python"],
   "xfail": {
     "reason": "At window 150 every language reports a top RRA region outside the anomaly [400, 560): Java [2042, 2198), Python and R [1283, 1458). HOT-SAX finds 395 in all three.",
-    "findings": ["CONF-33"]
+    "findings": ["CONF-33"],
+    "checks": ["java", "r", "python", "consensus"]
   },
   "generated_by": "hand-written (window 150 copy of rra_ecg_top_region)"
 }

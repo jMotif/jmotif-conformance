@@ -88,37 +88,68 @@ def test_unknown_expect_key_is_an_error(tmp_path):
     assert tally.failed == 1 and not tally.ok()
 
 
-XFAIL = {"reason": "known divergence", "findings": ["X-1"]}
+XFAIL = {"reason": "known divergence", "findings": ["X-1"], "checks": ["java", "consensus"]}
 
 
-def test_xfail_that_fails_is_expected(tmp_path, capsys):
+def test_listed_failures_are_expected(tmp_path, capsys):
+    outputs = {"java": BAD, "r": GOOD, "python": GOOD}
+    tally = run_cases([_case(tmp_path, xfail=XFAIL)], ALL, tmp_path, _runner(outputs))
+    assert (tally.passed, tally.failed, tally.xfailed, tally.xpassed) == (2, 0, 2, 0)
+    assert tally.ok()
+    assert "CASE c XFAIL (X-1): still failing java, consensus" in capsys.readouterr().out
+
+
+def test_unlisted_failure_in_an_xfail_case_fails(tmp_path, capsys):
+    """A new failure outside xfail.checks is a FAIL, not an expected failure."""
     outputs = {"java": BAD, "r": GOOD, "python": RuntimeError("driver crashed")}
     tally = run_cases([_case(tmp_path, xfail=XFAIL)], ALL, tmp_path, _runner(outputs))
-    assert (tally.passed, tally.failed, tally.xfailed, tally.xpassed) == (1, 0, 3, 0)
-    assert tally.ok()
+    assert (tally.failed, tally.xfailed) == (1, 2) and not tally.ok()
+    assert "CASE c IMPL python ... FAIL" in capsys.readouterr().out
+
+
+def test_partial_flip_is_reported_and_fails_the_run(tmp_path, capsys):
+    """Java is fixed, consensus still fails: say which, and fail (the list is stale)."""
+    outputs = {"java": GOOD, "r": GOOD, "python": BAD}
+    xfail = dict(XFAIL, checks=["java", "python", "consensus"])
+    tally = run_cases([_case(tmp_path, xfail=xfail)], ALL, tmp_path, _runner(outputs))
     out = capsys.readouterr().out
-    assert "CASE c XFAIL (X-1): failing java, python, consensus" in out
+    assert "CASE c IMPL java ... XPASS" in out
+    assert "still failing python, consensus; now passing java (remove from xfail.checks)" in out
+    assert (tally.xfailed, tally.xpassed, tally.xpass_fatal) == (2, 1, 1) and not tally.ok()
+    assert "1 unexpected passes" in tally.summary()
 
 
-def test_xfail_that_passes_fails_the_run(tmp_path, capsys):
-    tally = run_cases(
-        [_case(tmp_path, xfail=XFAIL)], ALL, tmp_path, _runner(dict.fromkeys(ALL, GOOD))
-    )
-    assert tally.xpassed == 1 and not tally.ok()
-    assert "XPASS" in capsys.readouterr().out
-    assert "1 xfail case(s) passed unexpectedly" in tally.summary()
-
-
-def test_xfail_partial_run_is_not_an_unexpected_pass(tmp_path):
-    """A consensus-only failure cannot show with one language; do not call it XPASS."""
+def test_xpass_in_a_partial_run_is_not_a_failure(tmp_path, capsys):
+    """With --impl java the consensus check cannot run; report the XPASS, do not fail."""
     tally = run_cases([_case(tmp_path, xfail=XFAIL)], ["java"], tmp_path, _runner({"java": GOOD}))
-    assert tally.xpassed == 0 and tally.ok()
+    assert (tally.xpassed, tally.xpass_fatal) == (1, 0) and tally.ok()
+    assert "(partial run; not a failure)" in capsys.readouterr().out
+    assert "(1 in partial runs, not failures)" in tally.summary()
 
 
-def test_malformed_xfail_is_an_error(tmp_path):
-    path = _case(tmp_path, xfail={"reason": "no findings"})
+@pytest.mark.parametrize(
+    "xfail",
+    [
+        {"reason": "no findings", "checks": ["java"]},
+        {"reason": "no checks", "findings": ["X-1"]},
+        {"reason": "bad check", "findings": ["X-1"], "checks": ["pyhton"]},
+        {"reason": "empty", "findings": ["X-1"], "checks": []},
+    ],
+)
+def test_malformed_xfail_is_an_error(tmp_path, xfail):
+    path = _case(tmp_path, xfail=xfail)
     tally = run_cases([path], ALL, tmp_path, _runner(dict.fromkeys(ALL, BAD)))
     assert tally.failed == 1 and tally.xfailed == 0 and not tally.ok()
+
+
+def test_xfail_consensus_needs_a_consensus_check(tmp_path):
+    path = _case(
+        tmp_path,
+        expect={"hotsax_top_position": 430},
+        xfail={"reason": "r", "findings": ["X-1"], "checks": ["consensus"]},
+    )
+    tally = run_cases([path], ALL, tmp_path, _runner(dict.fromkeys(ALL, GOOD)))
+    assert tally.failed == 1 and not tally.ok()
 
 
 # --- CONF-32: --case paths --------------------------------------------------------------

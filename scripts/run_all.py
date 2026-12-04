@@ -26,7 +26,7 @@ from case_lib import (  # noqa: E402
 )
 from verify_output import (  # noqa: E402
     expects_consensus,
-    roundtrip_self_reported,
+    rule_expansions_unchecked,
     verify,
     verify_consensus,
 )
@@ -191,11 +191,12 @@ class Tally:
     passed: int = 0
     failed: int = 0
     xfailed: int = 0
-    xpassed: int = 0  # xfail cases whose every check passed: a failure (strict xfail)
+    xpassed: int = 0  # checks listed in xfail.checks that passed
+    xpass_fatal: int = 0  # of those, the ones in cases whose listed checks all ran
     skipped: int = 0  # (case, impl) pairs not run because the impl is not aligned
 
     def ok(self) -> bool:
-        return self.checks > 0 and self.failed == 0 and self.xpassed == 0
+        return self.checks > 0 and self.failed == 0 and self.xpass_fatal == 0
 
     def summary(self) -> str:
         text = (
@@ -203,7 +204,9 @@ class Tally:
             f"{self.xfailed} expected failures"
         )
         if self.xpassed:
-            text += f", {self.xpassed} xfail case(s) passed unexpectedly"
+            text += f", {self.xpassed} unexpected passes"
+            if self.xpass_fatal < self.xpassed:
+                text += f" ({self.xpassed - self.xpass_fatal} in partial runs, not failures)"
         if self.skipped:
             text += f"; {self.skipped} skipped (implementation not aligned)"
         return text
@@ -231,26 +234,34 @@ def run_cases(
                 print(f"  {err}")
             continue
         xfail = case.get("xfail")
+        expected = set(xfail["checks"]) if xfail else set()
         aligned = case["aligned"]
         attempted = [impl for impl in impls if impl in aligned]
         sax_input = (
             load_sax_string(case, root) if case["operation"] in {"repair", "sequitur"} else None
         )
-        failing: list[str] = []
+        ran: list[str] = []
+        xfailing: list[str] = []
+        xpassing: list[str] = []
 
         def record(label: str, errors: list[str], note: str = "") -> None:
+            # label is an implementation name or "consensus", as in xfail.checks
             tally.checks += 1
-            if not errors:
-                tally.passed += 1
-                print(f"OK{note}")
-                return
-            failing.append(label)
-            if xfail:
+            ran.append(label)
+            if label in expected and errors:
                 tally.xfailed += 1
+                xfailing.append(label)
                 print("XFAIL")
-            else:
+            elif label in expected:
+                tally.xpassed += 1
+                xpassing.append(label)
+                print("XPASS (listed in xfail.checks)")
+            elif errors:
                 tally.failed += 1
                 print("FAIL")
+            else:
+                tally.passed += 1
+                print(f"OK{note}")
             for err in errors:
                 print(f"  {err}")
 
@@ -267,7 +278,7 @@ def run_cases(
                 record(impl, [str(exc)])
                 continue
             results[impl] = actual
-            note = " (round-trip self-reported)" if roundtrip_self_reported(case, impl) else ""
+            note = " (per-rule expansions unchecked)" if rule_expansions_unchecked(case, impl) else ""
             record(impl, verify(actual, case, impl=impl, sax_input=sax_input), note)
 
         # Cross-language checks that compare implementations against each other.
@@ -278,21 +289,18 @@ def run_cases(
             print(f"CASE {name} CONSENSUS ... ", end="", flush=True)
             record("consensus", verify_consensus(results, case, attempted))
 
-        if xfail:
-            findings = ", ".join(xfail["findings"])
-            if failing:
-                print(f"CASE {name} XFAIL ({findings}): failing {', '.join(failing)}")
-            elif set(attempted) == set(aligned):
-                tally.xpassed += 1
-                print(
-                    f"CASE {name} XPASS ({findings}): every check passed; "
-                    "remove its xfail entry"
-                )
-            else:
-                print(
-                    f"CASE {name} xfail case passed on {', '.join(attempted) or 'nothing'}; "
-                    "an unexpected pass counts only when every aligned language runs"
-                )
+        if xfail and (xfailing or xpassing):
+            line = f"CASE {name} XFAIL ({', '.join(xfail['findings'])}): "
+            line += f"still failing {', '.join(xfailing) or 'nothing'}"
+            if xpassing:
+                line += f"; now passing {', '.join(xpassing)}"
+                if expected <= set(ran):
+                    # Strict: every listed check ran, so the list is out of date.
+                    tally.xpass_fatal += len(xpassing)
+                    line += " (remove from xfail.checks)"
+                else:
+                    line += " (partial run; not a failure)"
+            print(line)
     return tally
 
 

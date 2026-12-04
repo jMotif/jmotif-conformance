@@ -8,18 +8,24 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
-- **Expected failures.** A case may carry `"xfail": {"reason": ..., "findings": [...]}`.
-  Its failing checks print `XFAIL` and do not fail the run; if every check passes, the run
-  fails with `XPASS`, so the entry is removed when the fixes land. Three xfail cases:
+- **Expected failures.** A case may carry
+  `"xfail": {"reason": ..., "findings": [...], "checks": [...]}`, where `checks` lists the
+  languages or `consensus` expected to fail. A listed check that fails prints `XFAIL` and
+  does not fail the run; a check not listed is judged as usual. A listed check that passes
+  prints `XPASS` and fails the run once every listed check ran, so the list is updated
+  when a fix lands. Three xfail cases:
   `rra_rw300_seed152_exact_tail` (RRA under `EXACT` on a random walk whose last 38 points
   no rule covers; fails in Java, R, Python and consensus; PY-1, PY-2, R-3, R-7, CONF-26),
-  `sax_via_window_flat` (windows below the z-normalization threshold; the three libraries
-  give three word sequences, so consensus fails; SAX-26, PY-26, CONF-25) and
+  `sax_via_window_flat` (windows below the z-normalization threshold; all 13 words pinned
+  under the maintainer's zeros rule; fails in Python, R and consensus; PY-26, CONF-25) and
   `rra_ecg_top_region_w150` (all three languages miss `[400, 560)`; CONF-33). New datasets
-  `rw300_seed152.csv` and `flat_window_12.csv`.
+  `rw300_seed152.csv` and `flat_window_18.csv`.
+- **README Conventions** record the maintainer's two rules of 2026-12-04: a window below
+  the z-normalization threshold becomes zeros, and RePair breaks digram ties by first
+  occurrence.
 - **Harness unit tests** for the new checks, for `run_all.py` (counting, exit status,
   xfail, `aligned` errors, `--case` paths), and a test that validates every case against
-  the schema (CONF-10). CI installs `jsonschema` for it. 84 tests, up from 13.
+  the schema (CONF-10). CI installs `jsonschema` for it. 91 tests, up from 13.
 - **Last-window discord cases** (tier A, `discord_hotsax` + `discord_bruteforce` on
   `datasets/rw300_seed{23,30,64}.csv`, w=30, paa=4, a=4, k=2; saxpy goldens): the exact
   answer depends on the last window (start `n - w`) or on the `|i - j| < w` exclusion
@@ -35,11 +41,12 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 
 ### Changed
 - **Run summary and exit status (CONF-6).** `run_all.py` ends with the totals, e.g.
-  `79 checks: 70 passed, 0 failed, 9 expected failures`, and prints `SKIP` for a language a
+  `79 checks: 68 passed, 0 failed, 11 expected failures`, and prints `SKIP` for a language a
   case is not aligned to. Since the first version (2026-07-09) a run that executed no check
   (for example `--impl r --case cases/sequitur_paper.json`), a case with `aligned: []` or a
-  misspelled language such as `pyhton` printed nothing and exited 0. Each is now an error
-  and the run exits 1.
+  misspelled language such as `pyhton` exited 0: the first two printed nothing, the last
+  printed the Java and R lines and skipped Python without a word. Each is now an error and
+  the run exits 1.
 - **`sax_via_window` compares every window (CONF-3).** The drivers emitted words only for
   `params.pinned_indices`, so 6 of 2,325 windows were compared and never the last one,
   although the README said every window. All three drivers now emit every window; a new
@@ -50,11 +57,12 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 - **RePair round trip (CONF-2).** For Java the harness now expands R0 through each rule's
   `rule_string` itself, compares it with the input it loaded from the case, and checks
   each rule's expansion; before, it compared the driver's `decompressed` with the
-  driver's `input`, so a grammar whose rules did not expand to the input passed. For
-  Python and R this is not possible at the pins: saxpy and jmotif-R (R-4) report each
-  rule's name as its `rule_string`. Their round trip stays a comparison of the library's
-  own R0 expansion with the input and is printed as `OK (round-trip self-reported)`. The
-  digram check now runs on R0 in the harness instead of trusting the driver's flag, and a
+  driver's `input`, so a grammar whose rules did not expand to the input passed. saxpy
+  and jmotif-R (R-4) report each rule's name as its `rule_string`, so for Python and R the
+  harness expands R0's `rule_string` one level, through each rule's
+  `expanded_rule_string`, and compares that with the input; a wrong R0 now fails there
+  too. Whether each of their rules follows from its right-hand side stays unchecked, and
+  those lines print `OK (per-rule expansions unchecked)`. The digram check now runs on R0 in the harness instead of trusting the driver's flag, and a
   missing `decompressed` or `input` fails instead of comparing `None` with `None`.
 - **RRA HOT-SAX anchor is pinned (CONF-30).** Both ecg0606 RRA cases expect
   `hotsax_top_position` 430, the brute-force discord at windows 100 and 120. Before, each
@@ -102,6 +110,13 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **`export_goldens.py` (CONF-5).** It ran every case through saxpy, crashed with
+  `KeyError: 'series'` on the first Sequitur case after rewriting 14 case files, and set
+  `generated_by` to saxpy on RePair, SAX-VSM and RRA cases it had not regenerated. It now
+  regenerates only discord and `sax_via_window` cases aligned to Python, skips xfail
+  cases, and writes a file only when a golden changed. A changed file is still rewritten
+  with `json.dumps(indent=2)`, and the rounded `nn_distance` goldens of four discord cases
+  still change in the last digits on every run (CONF-20).
 - **RRA region checks bound the span (CONF-1).** Since 2026-07-21 every RRA overlap was
   divided by the window only, so a top span over the whole series passed the HOT-SAX,
   ground-truth and consensus checks. The overlap must now also be at least the threshold
@@ -123,7 +138,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `target/`, which is never cleaned, and taking the lexically last (jmotif-sax, sax-vsm,
   GrammarViz) or first (jmotif-gi) match. With `jmotif-gi-2.1.0.jar` left over next to
   `jmotif-gi-2.1.1.jar`, bootstrap chose 2.1.0. It now builds each name from the pom's
-  `finalName` (maven-help-plugin 3.6.0) and stops if that jar is missing.
+  `finalName` (maven-help-plugin 3.6.0) and stops if that jar is missing. If Maven cannot
+  read the name, bootstrap prints Maven's output and the project path before it stops.
 - **`bootstrap.sh` works offline and in paths with spaces (CONF-31).** It always ran
   `git fetch`, so a re-bootstrap without access to the remote failed even with the pinned
   commit present; it now skips the fetch when the pinned SHA is already in the clone
