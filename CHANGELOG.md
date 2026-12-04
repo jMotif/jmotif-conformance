@@ -70,5 +70,13 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   the jmotif-sax jmotif-gi declares (2.0.2 for jmotif-gi 2.1.0). A polluted `~/.m2` hid
   this. In clean CI at the release pins, the rw300 last-window cases failed for Java. The
   bootstrap log now states which jmotif-sax the driver, GrammarViz and SAX-VSM run.
+- **Exported `<NAME>_DIR` values now reach `bootstrap.sh`.** `scripts/pin_versions.env`
+  assigned each `_DIR` an empty value, and bootstrap sources that file, so an exported
+  checkout location was reset to the default. Each line is now `NAME=${NAME:-}`, and
+  `run_all.py` resolves that form the same way. The file's header no longer points to
+  `scripts/.env.local` as an override; bootstrap writes that file and never reads it.
+- **`bootstrap.sh` picks the jmotif-gi main jar.** The filter `grep -v 'sources\\|javadoc'`
+  matched only the literal text `sources\|javadoc` and removed nothing, so a `-javadoc.jar`
+  or `-sources.jar` in `target/` could sort first. It is now `grep -v -E 'sources|javadoc'`.
 - **RRA consensus:** require all aligned implementations to participate (not a subset).
 - GrammarViz clone URL for CI/bootstrap; README badge URLs updated.

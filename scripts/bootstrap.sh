@@ -124,7 +124,7 @@ SAX_JAR="${JMOTIF_JAVA_DIR}/target/jmotif-sax-${SAX_VERSION}.jar"
 log "building jmotif-gi (install to ${MVN_REPO} for grammarviz2)"
 mvn_ -q -f "${JMOTIF_GI_DIR}/pom.xml" install -DskipTests
 GI_JAR="${JMOTIF_GI_DIR}/target/jmotif-gi-"*".jar"
-GI_JAR="$(ls -1 ${GI_JAR} | grep -v 'sources\\|javadoc' | head -n 1)"
+GI_JAR="$(ls -1 ${GI_JAR} | grep -v -E 'sources|javadoc' | head -n 1)"
 GI_CP="$(mvn_ -q -f "${JMOTIF_GI_DIR}/pom.xml" -Dmdep.outputFile=/dev/stdout dependency:build-classpath)"
 # jmotif-gi resolves the jmotif-sax its pom declares, which can be a Central
 # release rather than the pinned checkout. The Java driver tests the pinned
