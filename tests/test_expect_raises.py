@@ -127,6 +127,33 @@ def test_an_error_in_an_ordinary_case_fails():
 
 
 @pytest.mark.parametrize(
+    "raised",
+    [
+        "threshold",
+        ["threshold"],
+        0,
+        {"type": "simpleError"},
+        {"message": "n_threshold must be > 0, got 0"},
+        {"type": ["simpleError"], "message": ["n_threshold must be > 0, got 0"]},
+    ],
+)
+@pytest.mark.parametrize(
+    "expect", [{"raises": {"message_contains": "threshold"}}, {"sax_window_count": 13}]
+)
+def test_a_malformed_raised_fails(raised, expect):
+    """A driver that prints "raised" in another shape fails the check, in a case that
+    expects an error and in one that does not; verify() itself does not raise."""
+    errors = verify({"raised": raised}, _case(expect=expect), impl="r")
+    assert len(errors) == 1 and errors[0].startswith('"raised" is not')
+
+
+@pytest.mark.parametrize("actual", [None, [], ["threshold"], "threshold", 3])
+def test_output_that_is_not_an_object_fails(actual):
+    errors = verify(actual, _case(), impl="java")
+    assert len(errors) == 1 and errors[0].startswith("driver output is not a JSON object")
+
+
+@pytest.mark.parametrize(
     "expect",
     [
         {"raises": {}},
@@ -153,6 +180,14 @@ def test_one_language_returns_instead_of_raising(tmp_path, capsys):
     tally = run_cases([_write(tmp_path, _case())], ALL, tmp_path, _runner(outputs))
     assert (tally.passed, tally.failed) == (2, 1) and not tally.ok()
     assert "CASE c IMPL r ... FAIL" in capsys.readouterr().out
+
+
+def test_a_malformed_output_fails_and_the_run_goes_on(tmp_path, capsys):
+    outputs = dict(REJECTED, java={"raised": "x"}, r=[])
+    tally = run_cases([_write(tmp_path, _case())], ALL, tmp_path, _runner(outputs))
+    assert (tally.checks, tally.passed, tally.failed) == (3, 1, 2) and not tally.ok()
+    out = capsys.readouterr().out
+    assert "CASE c IMPL java ... FAIL" in out and "CASE c IMPL r ... FAIL" in out
 
 
 def test_another_exception_crashes_the_driver_and_fails(tmp_path, capsys):

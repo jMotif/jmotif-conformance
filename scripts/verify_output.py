@@ -190,8 +190,13 @@ def _span_errors(
     return errors
 
 
+def _brief(value: Any, limit: int = 200) -> str:
+    text = repr(value)
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
 def verify(
-    actual: dict[str, Any],
+    actual: Any,
     case: dict[str, Any],
     impl: str | None = None,
     sax_input: str | None = None,
@@ -206,13 +211,25 @@ def verify(
     if errors:
         return errors
 
+    # run_all passes whatever JSON the driver printed, so a broken driver can send a
+    # list, a string or a malformed "raised"; report it instead of raising here, which
+    # would stop the whole run.
+    if not isinstance(actual, dict):
+        return [f"driver output is not a JSON object: {_brief(actual)}"]
+
     # A driver reports the language's invalid-argument error (Java
     # IllegalArgumentException, Python ValueError, R error) as {"raised": {"type",
     # "message"}}; any other exception should crash the driver. The type is checked
     # here too, so a driver that catches more than it should still fails.
     raised = actual.get("raised")
     if raised is not None:
-        kind, message = raised.get("type"), str(raised.get("message", ""))
+        if not (
+            isinstance(raised, dict)
+            and isinstance(raised.get("type"), str)
+            and isinstance(raised.get("message"), str)
+        ):
+            return [f'"raised" is not {{"type": string, "message": string}}: {_brief(raised)}']
+        kind, message = raised["type"], raised["message"]
     if "raises" in expect:
         want = expect["raises"]["message_contains"]
         if raised is None:

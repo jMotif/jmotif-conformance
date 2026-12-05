@@ -13,9 +13,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`, R with an
   error, each with a message that contains the text (case ignored). The drivers report
   that error as `{"raised": {"type", "message"}}`, and the harness checks the type for
-  Java and Python; a result, or any other exception, fails the check. Before, the harness had no way to expect an error, and the schema rejected
-  every threshold ≤ 0; such a threshold is now allowed only in a case that expects
-  `raises`.
+  Java and Python; a result, or any other exception, fails the check. Before, the harness
+  had no way to expect an error, and the schema rejected every threshold ≤ 0; such a
+  threshold is now allowed only in a case that expects `raises`.
 - **Threshold > 0 cases** (maintainer's rule of 2026-12-05).
   `sax_via_window_threshold_zero` and `sax_via_window_threshold_negative` expect each
   language to reject a z-normalization threshold of 0 and of −1 on `flat_window_18.csv`;
@@ -82,8 +82,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   harness expands R0's `rule_string` one level, through each rule's
   `expanded_rule_string`, and compares that with the input; a wrong R0 now fails there
   too. Whether each of their rules follows from its right-hand side stays unchecked, and
-  those lines print `OK (per-rule expansions unchecked)`. The digram check now runs on R0 in the harness instead of trusting the driver's flag, and a
-  missing `decompressed` or `input` fails instead of comparing `None` with `None`.
+  those lines print `OK (per-rule expansions unchecked)`. The digram check now runs on R0
+  in the harness instead of trusting the driver's flag, and a missing `decompressed` or
+  `input` fails instead of comparing `None` with `None`.
 - **RRA HOT-SAX anchor is pinned (CONF-30).** Both ecg0606 RRA cases expect
   `hotsax_top_position` 430, the brute-force discord at windows 100 and 120. Before, each
   driver's own HOT-SAX result was the anchor, so a driver whose HOT-SAX and RRA moved to
@@ -130,6 +131,13 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **A malformed driver output fails its check instead of stopping the run.** `verify()` took
+  the driver's output to be a JSON object and `raised` to be an object with `type` and
+  `message`. Output such as `[]` or `{"raised": "x"}` raised `AttributeError` outside
+  `run_cases`' `try`, which ended the whole run with a traceback. Such output now fails that
+  implementation's check, with the value in the message; so does a `raised` whose `type` or
+  `message` is missing or not a string. No driver prints these shapes, so results do not
+  change.
 - **Java RRA driver uses GrammarViz's interval builder (CONF-26, GV-28).** Since the RRA case
   was added (2026-07-09), `RRAConformanceRunner` built its own rule intervals and
   zero-coverage gaps and dropped an uncovered run that reaches the end of the series, so
