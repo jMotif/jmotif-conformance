@@ -25,7 +25,8 @@ import net.seninp.jmotif.sax.discord.HOTSAXImplementation;
  * SAX string, rule intervals from {@code RePairGrammar.buildIntervals}, then
  * {@link RRAIntervalBuilder#buildFromGrammarRules}, which adds every uncovered run of at least
  * {@code max(2, paa)} points, including a run that reaches the end of the series. Then
- * {@link RRAImplementation}. Unlike the GrammarViz CLI, SAX runs single-threaded
+ * {@link RRAImplementation}. Like the GrammarViz CLI, it first imputes NaN with GrammarViz's
+ * NaNImputation when the pinned GrammarViz has it. Unlike the CLI, SAX runs single-threaded
  * ({@code SAXProcessor}) and the phase-2 shuffle is seeded.
  */
 public class RRAConformanceRunner {
@@ -86,7 +87,7 @@ public class RRAConformanceRunner {
       throw new IllegalArgumentException("--series is required");
     }
 
-    double[] series = loadSeries(Paths.get(repoRoot, seriesPath), sliceStart, sliceEnd);
+    double[] series = imputeNaN(loadSeries(Paths.get(repoRoot, seriesPath), sliceStart, sliceEnd));
     printResult(runRra(series, window, paa, alphabet, nrStrategy, threshold, numDiscords, seed));
   }
 
@@ -126,6 +127,31 @@ public class RRAConformanceRunner {
         parseNrStrategy(nrStrategy), threshold);
     res.buildIndex();
     return res;
+  }
+
+  /**
+   * GrammarViz's NaNImputation.interpolateNaN, which its CLI applies to the series it reads
+   * before SAX. Called by reflection: a GrammarViz without the class (3.0.7 and earlier) gets the
+   * series unchanged, as its CLI did.
+   */
+  private static double[] imputeNaN(double[] series) throws Exception {
+    Class<?> imputation;
+    try {
+      imputation = Class.forName("net.seninp.util.NaNImputation");
+    }
+    catch (ClassNotFoundException e) {
+      return series;
+    }
+    try {
+      return (double[]) imputation.getMethod("interpolateNaN", double[].class).invoke(null,
+          (Object) series);
+    }
+    catch (java.lang.reflect.InvocationTargetException e) {
+      if (e.getCause() instanceof Exception) {
+        throw (Exception) e.getCause();
+      }
+      throw e;
+    }
   }
 
   private static NumerosityReductionStrategy parseNrStrategy(String value) {

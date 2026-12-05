@@ -26,5 +26,5 @@
     "python"
   ],
   "description": "Ruling 2: a best discord with NN distance below 1e-9 is a repeat, not a discord. datasets/sine_600_p50.csv is sin(2*pi*k/50), k = 0..599: window 50 holds one period, so every window repeats 50 points away up to rounding (NN distance about 3e-14). Three discords are requested and none is reported.",
-  "generated_by": "saxpy 62c099a (seninp/saxpy#39 head)"
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased)"
 }

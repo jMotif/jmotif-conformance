@@ -412,6 +412,11 @@ def verify(
         spans = actual.get("rra_discords")
         if not isinstance(spans, list):
             errors.append("missing rra_discords in output")
+        elif not spans:
+            # every discord in the region, and at least one: no discord is not a pass
+            errors.append(
+                f"no RRA discord to check against the region [{region['start']}, {region['end']})"
+            )
         else:
             for span in spans:
                 start, end = int(span["start"]), int(span["end"])

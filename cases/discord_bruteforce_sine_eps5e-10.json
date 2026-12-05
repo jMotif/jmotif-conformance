@@ -1,0 +1,27 @@
+{
+  "id": "discord_bruteforce_sine_eps5e-10",
+  "series": "datasets/sine_600_p50_eps5e-10.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 50,
+    "num_discords": 3,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [],
+    "tolerance": {
+      "nn_distance": 1e-15
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Ruling 2. sin(2*pi*k/50), k = 0..599, window 50, with x[300] increased by 5e-10: the best candidate's NN distance is 7e-10, below 1e-9, so no discord is reported. A tolerance below 7e-10 reports one. See discord_bruteforce_sine_eps2e-9.",
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+}

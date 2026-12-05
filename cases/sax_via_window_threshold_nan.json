@@ -1,0 +1,27 @@
+{
+  "id": "sax_via_window_threshold_nan",
+  "series": "datasets/flat_window_18.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "sax_via_window",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": "NaN",
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "raises": {
+      "message_contains": "finite and > 0"
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Rulings 10 and 19: a NaN z-normalization threshold is rejected with the message \"... must be finite and > 0, got X\". JSON has no NaN: the case gives the threshold as the string \"NaN\", which every driver converts to a double."
+}

@@ -221,5 +221,5 @@
     "python"
   ],
   "description": "datasets/nan_runs_60.csv with every NaN replaced by the rule of ruling 1, values written with 17 significant digits. sax_via_window_nan_runs must give the same 49 words on the series with NaN.",
-  "generated_by": "saxpy 62c099a (seninp/saxpy#39 head)"
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased)"
 }

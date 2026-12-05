@@ -24,15 +24,6 @@
     "r",
     "python"
   ],
-  "xfail": {
-    "reason": "The Java RRA driver runs GrammarViz's RRAImplementation from the GrammarViz pin (v3.0.7), whose fat jar bundles jmotif-sax 2.0.3; neither has the 1e-9 discord tolerance of ruling 2, so Java returns all 3 requested discords: [200, 449), [522, 578) and [465, 531). The tolerance reaches Java RRA with the GrammarViz rulings change and a GrammarViz release that the pins name; drop java from checks then.",
-    "findings": [
-      "DISCORD-TOLERANCE"
-    ],
-    "checks": [
-      "java"
-    ]
-  },
-  "description": "Ruling 2 in RRA. datasets/sine_600_p50.csv is sin(2*pi*k/50), k = 0..599: window 50 holds one period, so every window repeats 50 points away up to rounding (NN distance about 3e-14). RRA's top candidate is the 249-point rule interval [200, 449) with NN distance 0.1417: it has no repeat that does not overlap it in 600 points, so it is a real discord, not round-off. Three discords are requested; the second-best candidate has NN distance below 1e-9 (about 7e-16), so exactly one is reported, and the three top spans must agree.",
-  "generated_by": "saxpy 62c099a and jmotif-R 32da4ee (identical spans and distances)"
+  "description": "Ruling 2 in RRA on datasets/sine_600_p50.csv (sin(2*pi*k/50), k = 0..599). RRA reports one discord, [200, 449), with NN distance 0.1417. It is an artifact of RRA's variable-length comparison, not a feature of the series: [200, 449) is the longest rule interval (249 points), its exclusion zone [0, 449) leaves no candidate of the same length, and its nearest neighbour is the 99-point interval [500, 599), against which [200, 449) is PAA-reduced to 99 points (five sine periods squeezed onto two). The one-period shift [250, 499), which overlaps it, is at 3e-16. Longer repeated sines give such a discord too. Three discords are requested; the next candidate's NN distance is below 1e-9 (about 7e-16), so exactly one is reported, and the three top spans must agree.",
+  "generated_by": "saxpy 47ab5c7 and jmotif-R 4f3c219 (the pins; unreleased), identical spans"
 }

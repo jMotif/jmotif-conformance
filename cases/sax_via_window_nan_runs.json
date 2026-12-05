@@ -221,5 +221,5 @@
     "python"
   ],
   "description": "Ruling 1: SAX imputes NaN before any other work. datasets/nan_runs_60.csv is sin(k/3) + 0.05k (+0.4 when k is a multiple of 7), k = 0..59, with NaN at 0-1 (leading), 10-13, 27, 40-44 and 57-59 (trailing). Every window's word must equal the word for datasets/nan_runs_60_imputed.csv (case sax_via_window_nan_runs_imputed); tests/test_rulings_checks.py checks that the two cases pin the same words.",
-  "generated_by": "saxpy 62c099a (seninp/saxpy#39 head)"
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased)"
 }

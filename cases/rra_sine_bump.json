@@ -28,15 +28,6 @@
     "r",
     "python"
   ],
-  "xfail": {
-    "reason": "The Java RRA driver runs GrammarViz's RRAImplementation from the GrammarViz pin (v3.0.7), whose fat jar bundles jmotif-sax 2.0.3; neither has the 1e-9 discord tolerance of ruling 2, so Java returns all 3 requested discords: [302, 353), [526, 580) and [457, 508); the last two miss the bump. The tolerance reaches Java RRA with the GrammarViz rulings change and a GrammarViz release that the pins name; drop java from checks then.",
-    "findings": [
-      "DISCORD-TOLERANCE"
-    ],
-    "checks": [
-      "java"
-    ]
-  },
-  "description": "Ruling 2 in RRA. datasets/sine_600_p50_bump.csv is that sine plus 0.5*sin(pi*(k-300)/10) at k = 300..310. Three discords are requested; the one reported must overlap the bump [300, 311), and the search stops at the next candidate, whose NN distance is below 1e-9. Python and R report [272, 323); Java's top span is [302, 353), from jmotif-gi's RePair at the GI pin, so the case checks the bump region rather than consensus.",
-  "generated_by": "saxpy 62c099a and jmotif-R 32da4ee (identical spans and distances)"
+  "description": "Ruling 2 in RRA. datasets/sine_600_p50_bump.csv is the repeated sine plus 0.5*sin(pi*(k-300)/10) at k = 300..310. Three discords are requested; the one reported must overlap the bump [300, 311), and the search stops at the next candidate, whose NN distance is below 1e-9. Python and R report [272, 323), Java [302, 353) (jmotif-gi's RePair at the GI pin), so the case checks the bump region rather than consensus.",
+  "generated_by": "saxpy 47ab5c7 and jmotif-R 4f3c219 (the pins; unreleased), identical spans"
 }

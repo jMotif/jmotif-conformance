@@ -35,5 +35,5 @@
     "python"
   ],
   "description": "Ruling 2. datasets/sine_600_p50_bump.csv is that sine plus 0.5*sin(pi*(k-300)/10) at k = 300..310. Three discords are requested; the two windows that hold the bump are reported, and the search stops at the third, whose NN distance (about 3e-14) is below 1e-9.",
-  "generated_by": "saxpy 62c099a (seninp/saxpy#39 head)"
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased)"
 }

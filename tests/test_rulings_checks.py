@@ -105,7 +105,9 @@ def test_a_misread_input_fails():
     assert errors and errors[0].startswith("driver read the input as")
 
 
-@pytest.mark.parametrize("bits", ["3ff", "0x3ff0000000000000", 1.0, None, "3FF0000000000000"])
+@pytest.mark.parametrize(
+    "bits", ["3ff", "0x3ff0000000000000", "3ff00000000000000", 1.0, None, "3FF0000000000000"]
+)
 def test_malformed_bits_fail_without_raising(bits):
     out = dict(GOOD, values_bits=[bits, *GOOD["values_bits"][1:]])
     errors = verify(out, _impute_case(), impl="java")
@@ -182,6 +184,13 @@ def test_rra_discords_in_region():
     assert errors == ["RRA discord [250, 300) misses the region [300, 311)"]
 
 
+def test_rra_discords_in_region_needs_a_discord():
+    case = _rra_case(rra_discords_in_region={"start": 300, "end": 311})
+    assert verify({"rra_discords": []}, case) == [
+        "no RRA discord to check against the region [300, 311)"
+    ]
+
+
 def test_rra_without_discords_fails_the_region_checks():
     """A driver reports no top_discord when RRA finds none; the region checks then fail."""
     case = _rra_case(rra_overlaps_hotsax_window=True)
@@ -208,11 +217,33 @@ def _sax_case(threshold, expect) -> dict:
     }
 
 
-def test_schema_allows_infinity_only_where_the_call_must_raise():
+@pytest.mark.parametrize("threshold", ["Infinity", "NaN"])
+def test_schema_allows_infinity_and_nan_only_where_the_call_must_raise(threshold):
     raises = {"raises": {"message_contains": "finite and > 0"}}
-    assert _schema_errors(_sax_case("Infinity", raises)) == []
-    assert _schema_errors(_sax_case("Infinity", {"sax_window_count": 13}))
-    assert _schema_errors(_sax_case("inf", raises))
+    assert _schema_errors(_sax_case(threshold, raises)) == []
+    assert _schema_errors(_sax_case(threshold, {"sax_window_count": 13}))
+
+
+@pytest.mark.parametrize("threshold", ["inf", "nan", "-Infinity"])
+def test_schema_rejects_other_threshold_strings(threshold):
+    assert _schema_errors(_sax_case(threshold, {"raises": {"message_contains": "x"}}))
+
+
+def test_schema_allows_raises_in_discord_cases():
+    hotsax = {"paa": 5, "alphabet": 4, "nr_strategy": "NONE"}
+    for op, extra in (("discord_bruteforce", {}), ("discord_hotsax", hotsax)):
+        case = {
+            "id": "c",
+            "series": "datasets/sine_600_p50_bump.csv",
+            "operation": op,
+            "params": {"window": 50, "num_discords": 3, "threshold": "NaN", **extra},
+            "expect": {"raises": {"message_contains": "finite and > 0"}},
+            "aligned": list(ALL),
+        }
+        assert _schema_errors(case) == [], op
+        case["params"]["threshold"] = 0.01
+        case["expect"] = {"discords": []}
+        assert _schema_errors(case) == [], op
 
 
 def test_java_gets_infinity_as_parsed_by_double_parse_double(monkeypatch):
@@ -263,11 +294,27 @@ def test_a_run_with_a_failing_check_in_one_language(tmp_path, capsys):
     assert "CASE c IMPL java ... FAIL" in out and "CASE c CONSENSUS ... FAIL" in out
 
 
-@pytest.mark.parametrize("name", ["rra_sine_repeat", "rra_sine_bump"])
-def test_rra_tolerance_cases_xfail_only_java(name):
-    case = load_case(ROOT / "cases" / f"{name}.json")
-    assert case["xfail"]["checks"] == ["java"]
-    assert "GrammarViz" in case["xfail"]["reason"]
+@pytest.mark.parametrize(
+    "name", ["discord_bruteforce_nan_runs", "discord_hotsax_nan_runs", "rra_nan_runs"]
+)
+def test_nan_input_cases_pin_the_imputed_result(name):
+    nan = load_case(ROOT / "cases" / f"{name}.json")
+    imputed = load_case(ROOT / "cases" / f"{name}_imputed.json")
+    assert nan["params"] == imputed["params"]
+    assert nan["expect"] == imputed["expect"]
+    assert nan["series"] == "datasets/ecg0606_800_nan.csv"
+    assert imputed["series"] == "datasets/ecg0606_800_nan_imputed.csv"
+
+
+def test_tolerance_cases_bracket_1e_9():
+    """One case reports the 2.8e-9 discord, the other the none that 7e-10 gives."""
+    for op in ("bruteforce", "hotsax"):
+        above = load_case(ROOT / "cases" / f"discord_{op}_sine_eps2e-9.json")
+        below = load_case(ROOT / "cases" / f"discord_{op}_sine_eps5e-10.json")
+        (d,) = above["expect"]["discords"]
+        assert 1e-9 < d["nn_distance"] < 3e-9
+        assert above["expect"]["tolerance"]["nn_distance"] < 1e-12
+        assert below["expect"]["discords"] == []
 
 
 # --- expect.raises with one message per language ---------------------------------------

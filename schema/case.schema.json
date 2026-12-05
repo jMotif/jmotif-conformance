@@ -117,7 +117,14 @@
             "$ref": "#/$defs/params_discord_bruteforce"
           },
           "expect": {
-            "$ref": "#/$defs/expect_discords"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/expect_discords"
+              },
+              {
+                "$ref": "#/$defs/expect_raises"
+              }
+            ]
           }
         }
       }
@@ -142,7 +149,14 @@
             "$ref": "#/$defs/params_discord_hotsax"
           },
           "expect": {
-            "$ref": "#/$defs/expect_discords"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/expect_discords"
+              },
+              {
+                "$ref": "#/$defs/expect_raises"
+              }
+            ]
           }
         }
       }
@@ -351,13 +365,16 @@
       ]
     },
     "threshold": {
-      "description": "A number, or the string \"Infinity\" (JSON has no infinity).",
+      "description": "A number, or the string \"Infinity\" or \"NaN\" (JSON has neither).",
       "anyOf": [
         {
           "type": "number"
         },
         {
-          "const": "Infinity"
+          "enum": [
+            "Infinity",
+            "NaN"
+          ]
         }
       ]
     },
