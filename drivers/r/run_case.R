@@ -276,5 +276,13 @@ run_case <- function(case, root) {
   stop("unsupported operation: ", op, call. = FALSE)
 }
 
-result <- run_case(case, repo_root)
+# R has no invalid-argument error class, so every error is reported; verify_output.py
+# checks it against expect.raises, whose message test tells a rejected argument from
+# another failure.
+result <- tryCatch(
+  run_case(case, repo_root),
+  error = function(e) {
+    list(raised = list(type = class(e)[1], message = conditionMessage(e)))
+  }
+)
 cat(toJSON(result, auto_unbox = TRUE, digits = 16, pretty = FALSE))

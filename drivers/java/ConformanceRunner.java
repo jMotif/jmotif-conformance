@@ -108,14 +108,20 @@ public class ConformanceRunner {
           throw new IllegalArgumentException("--series is required");
         }
         double[] series = loadSeries(Paths.get(repoRoot, seriesPath), sliceStart, sliceEnd);
-        if ("discord_bruteforce".equals(operation)) {
-          printDiscordResult(bruteForce(series, window, numDiscords, threshold));
+        try {
+          if ("discord_bruteforce".equals(operation)) {
+            printDiscordResult(bruteForce(series, window, numDiscords, threshold));
+          }
+          else if ("discord_hotsax".equals(operation)) {
+            printDiscordResult(hotSax(series, window, paa, alphabet, numDiscords, threshold, nrStrategy));
+          }
+          else {
+            printSaxResult(saxViaWindow(series, window, paa, alphabet, threshold, nrStrategy));
+          }
         }
-        else if ("discord_hotsax".equals(operation)) {
-          printDiscordResult(hotSax(series, window, paa, alphabet, numDiscords, threshold, nrStrategy));
-        }
-        else {
-          printSaxResult(saxViaWindow(series, window, paa, alphabet, threshold, nrStrategy));
+        catch (IllegalArgumentException e) {
+          // jmotif-sax's invalid-argument error; verify_output.py checks it against expect.raises.
+          printRaised(e);
         }
         break;
       default:
@@ -228,6 +234,15 @@ public class ConformanceRunner {
       }
     }
     sb.append('"');
+  }
+
+  private static void printRaised(Exception e) {
+    StringBuilder sb = new StringBuilder("{\"raised\":{\"type\":");
+    appendJsonString(sb, e.getClass().getName());
+    sb.append(",\"message\":");
+    appendJsonString(sb, String.valueOf(e.getMessage()));
+    sb.append("}}");
+    System.out.println(sb);
   }
 
   private static void printDiscordResult(DiscordRecords records) {

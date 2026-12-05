@@ -35,6 +35,9 @@ def main() -> int:
             # The languages disagree on these, so saxpy's output is not the golden.
             print(f"skipped {case_path.name} (xfail)")
             continue
+        if "raises" in case["expect"]:
+            print(f"skipped {case_path.name} (expects an error)")
+            continue
         before = json.dumps(case["expect"], sort_keys=True)
         result = run_case(case)
         if "discords" in result:

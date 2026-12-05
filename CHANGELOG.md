@@ -8,6 +8,25 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Error cases (`expect.raises`).** A case with
+  `"expect": {"raises": {"message_contains": "<text>"}}` passes only when the call is
+  rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`, R with an
+  error, each with a message that contains the text (case ignored). The drivers report
+  that error as `{"raised": {"type", "message"}}`; a result, or any other exception, fails
+  the check. Before, the harness had no way to expect an error, and the schema rejected
+  every threshold ≤ 0; such a threshold is now allowed only in a case that expects
+  `raises`.
+- **Threshold > 0 cases** (maintainer's rule of 2026-12-05).
+  `sax_via_window_threshold_zero` and `sax_via_window_threshold_negative` expect each
+  language to reject a z-normalization threshold of 0 and of −1 on `flat_window_18.csv`;
+  `sax_via_window_threshold_small` expects the same input at 0.01 to give all 13 windows.
+  No pinned release rejects the threshold. At 0 jmotif-sax 2.0.3 returns words, saxpy
+  2.1.0 raises `ZeroDivisionError` and jmotif-R 1.3.3 raises
+  `'idx' is out of range [1, 26]`; at −1 jmotif-sax and saxpy return words (saxpy compares
+  the variance with the threshold squared, so −1 acts as 1) and jmotif-R raises the same
+  index error. The first two cases are therefore expected failures in all three languages
+  until the jmotif-sax, saxpy and jmotif-R threshold PRs (2026-12-05) reach releases the
+  pins name.
 - **Expected failures.** A case may carry
   `"xfail": {"reason": ..., "findings": [...], "checks": [...]}`, where `checks` lists the
   languages or `consensus` expected to fail. A listed check that fails prints `XFAIL` and

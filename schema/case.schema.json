@@ -158,7 +158,14 @@
             "$ref": "#/$defs/params_sax"
           },
           "expect": {
-            "$ref": "#/$defs/expect_sax"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/expect_sax"
+              },
+              {
+                "$ref": "#/$defs/expect_raises"
+              }
+            ]
           }
         }
       }
@@ -268,6 +275,29 @@
           }
         }
       }
+    },
+    {
+      "description": "A threshold must be > 0, except in a case that expects the call to raise.",
+      "if": {
+        "properties": {
+          "expect": {
+            "required": [
+              "raises"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "params": {
+            "properties": {
+              "threshold": {
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -279,8 +309,7 @@
       ]
     },
     "threshold": {
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "number"
     },
     "xfail": {
       "type": "object",
@@ -603,6 +632,29 @@
         }
       },
       "minProperties": 1
+    },
+    "expect_raises": {
+      "description": "The call fails with the language's invalid-argument error (Java IllegalArgumentException, Python ValueError, R error) whose message contains message_contains, case ignored.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "raises": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "message_contains": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "message_contains"
+          ]
+        }
+      },
+      "required": [
+        "raises"
+      ]
     },
     "expect_rra": {
       "type": "object",

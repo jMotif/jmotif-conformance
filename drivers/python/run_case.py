@@ -183,7 +183,12 @@ def main() -> int:
     except FileNotFoundError as exc:
         print(exc, file=sys.stderr)
         return 2
-    print(json.dumps(run_case(case), sort_keys=True))
+    try:
+        result = run_case(case)
+    except ValueError as exc:
+        # The invalid-argument error; verify_output.py checks it against expect.raises.
+        result = {"raised": {"type": type(exc).__name__, "message": str(exc)}}
+    print(json.dumps(result, sort_keys=True))
     return 0
 
 
