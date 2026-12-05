@@ -67,7 +67,10 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   saxpy is a git checkout, as bootstrap installs it. `--check` writes nothing, prints
   `would update <case>` for each golden saxpy would change, and exits 1 if there is one. CI
   runs it after the conformance suite, so a golden that drifts within its tolerance after a
-  saxpy pin bump fails the run. At the current pin it changes no case and exits 0.
+  saxpy pin bump fails the run. At the current pin it changes no case and exits 0. The
+  script now parses its arguments: an unknown option (`--chek`) exits 2 with argparse's usage
+  message and writes nothing, and `-h` prints help. Before, it ignored every argument and
+  rewrote the goldens.
 - **Run summary and exit status (CONF-6).** `run_all.py` ends with the totals, e.g.
   `79 checks: 68 passed, 0 failed, 11 expected failures`, and prints `SKIP` for a language a
   case is not aligned to. Since the first version (2026-07-09) a run that executed no check
@@ -143,7 +146,12 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   unit tests passed with the discord position check disabled, with the `nn_distance` check
   disabled, with `load_env` no longer resolving `${NAME:-default}`, and with `java_args`
   dropping `--threshold` from discord cases. New tests in `test_verify_output.py` and
-  `test_run_all.py` fail on each of these four changes. Tests only; results do not change.
+  `test_run_all.py` fail on each of these four changes, and on nine more of the same kind: the
+  discord count check off, the default `nn_distance` tolerance loosened to 1e-2, a case's own
+  tolerance ignored, `load_env` keeping the quotes around a value, `sax_via_window` or RRA
+  without `--threshold`, HOT-SAX without `--nr-strategy` or without `--paa`/`--alphabet`
+  (each Java command line is now pinned in full), and `export_goldens.py` running xfail
+  cases. Tests only; results do not change.
 - **A malformed driver output fails its check instead of stopping the run.** `verify()` took
   the driver's output to be a JSON object and `raised` to be an object with `type` and
   `message`. Output such as `[]` or `{"raised": "x"}` raised `AttributeError` outside

@@ -405,3 +405,26 @@ def test_a_discord_distance_outside_the_tolerance_fails():
     errors = verify(actual, _discord_case())
     assert len(errors) == 1
     assert errors[0].startswith("discord[0] distance 5.329946 != 5.329943760961585")
+
+
+def test_a_missing_discord_fails():
+    actual = _discords((430, 5.329943760961585))
+    assert verify(actual, _discord_case()) == ["discord count 1 != 2"]
+
+
+def test_the_default_distance_tolerance_is_1e_6():
+    case = _discord_case()
+    del case["expect"]["tolerance"]
+    assert verify(_discords((430, 5.3299432), (318, 4.337771594781804)), case) == []
+    errors = verify(_discords((430, 5.330944), (318, 4.337771594781804)), case)
+    assert len(errors) == 1
+    assert errors[0].startswith("discord[0] distance 5.330944")
+
+
+def test_a_case_tolerance_replaces_the_default():
+    case = _discord_case()
+    case["expect"]["tolerance"] = {"nn_distance": 1e-3}
+    assert verify(_discords((430, 5.3302), (318, 4.337771594781804)), case) == []
+    errors = verify(_discords((430, 5.3312), (318, 4.337771594781804)), case)
+    assert len(errors) == 1
+    assert errors[0].endswith("(tol=0.001)")

@@ -233,7 +233,15 @@ git diff cases/
 
 Review the diff before committing. A rewritten case records the saxpy version and commit in
 `generated_by`. `export_goldens.py --check` writes nothing and exits 1 if any golden would
-change; CI runs it after the suite.
+change; CI runs it after the suite. It compares the regenerated values exactly, not within a
+case's tolerance. It has been run only on x86-64 (the GitHub ubuntu runner and one Linux
+machine, NumPy 1.26 to 2.5); on arm64, such as an Apple Silicon Mac, it is untested and may
+report last-digit differences.
+
+Known limitation: `generated_by` takes the commit from the git repository that contains the
+imported saxpy package. A non-editable saxpy installed in a venv inside another git checkout
+(for example a `.venv` in this clone) records that checkout's commit. Bootstrap installs saxpy
+editable from its pinned clone, so CI and the steps above are not affected.
 
 ## RRA vs HOT-SAX wall-clock (benchmark)
 

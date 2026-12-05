@@ -199,22 +199,61 @@ def test_load_env_of_a_missing_file_is_empty(tmp_path):
     assert load_env(tmp_path / "absent.env") == {}
 
 
-@pytest.mark.parametrize("operation", ["discord_bruteforce", "discord_hotsax"])
-def test_java_discord_args_pass_the_threshold(operation, monkeypatch):
+def test_load_env_strips_quotes(tmp_path):
+    path = tmp_path / "pins.env"
+    path.write_text('REF="abc123"\nSAXPY_DIR = "/opt/saxpy" \n', encoding="utf-8")
+    assert load_env(path) == {"REF": "abc123", "SAXPY_DIR": "/opt/saxpy"}
+
+
+_PARAMS = {
+    "window": 100,
+    "paa": 4,
+    "alphabet": 5,
+    "num_discords": 2,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 7,
+}
+_SERIES = ["--series", "datasets/x.csv", "--slice-start", "10", "--slice-end", "900"]
+_SAX = ["--window", "100", "--paa", "4", "--alphabet", "5"]
+
+
+# Every argument each Java driver gets, per operation; a dropped or reordered option fails.
+@pytest.mark.parametrize(
+    "operation, expected",
+    [
+        (
+            "discord_bruteforce",
+            ["cp", "ConformanceRunner", "discord_bruteforce", "--repo-root", "/r", *_SERIES,
+             "--window", "100", "--num-discords", "2", "--threshold", "0.01"],
+        ),
+        (
+            "discord_hotsax",
+            ["cp", "ConformanceRunner", "discord_hotsax", "--repo-root", "/r", *_SERIES, *_SAX,
+             "--num-discords", "2", "--threshold", "0.01", "--nr-strategy", "EXACT"],
+        ),
+        (
+            "sax_via_window",
+            ["cp", "ConformanceRunner", "sax_via_window", "--repo-root", "/r", *_SERIES, *_SAX,
+             "--threshold", "0.01", "--nr-strategy", "EXACT"],
+        ),
+        (
+            "rra_discord",
+            ["rra-cp", "RRAConformanceRunner", "--repo-root", "/r", *_SERIES, *_SAX,
+             "--num-discords", "2", "--threshold", "0.01", "--nr-strategy", "EXACT",
+             "--seed", "7"],
+        ),
+    ],
+)
+def test_java_args_pass_every_parameter(operation, expected, monkeypatch):
     monkeypatch.setenv("JMOTIF_JAVA_CLASSPATH", "cp")
+    monkeypatch.setenv("JAVA_RRA_CLASSPATH", "rra-cp")
     case = {
         "operation": operation,
-        "series": "datasets/ecg0606_1.csv",
-        "params": {
-            "window": 100,
-            "paa": 4,
-            "alphabet": 4,
-            "num_discords": 2,
-            "threshold": 0.01,
-            "nr_strategy": "NONE",
-        },
+        "series": "datasets/x.csv",
+        "slice": [10, 900],
+        "params": dict(_PARAMS),
     }
-    args = java_args(case, ROOT)
-    i = args.index("--threshold")
-    assert args[i + 1] == "0.01"
-    assert args[args.index("--num-discords") + 1] == "2"
+    args = java_args(case, Path("/r"))
+    assert args[:3] == ["java", "-Dorg.slf4j.simpleLogger.defaultLogLevel=off", "-cp"]
+    assert args[3:] == expected

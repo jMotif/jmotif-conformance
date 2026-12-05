@@ -18,7 +18,7 @@ import export_goldens  # noqa: E402
 PINNED = [{"position": 430, "nn_distance": 5.329943760961585}]
 
 
-def _write_case(tmp_path: Path, discords: list[dict]) -> Path:
+def _write_case(tmp_path: Path, discords: list[dict], **fields) -> Path:
     case = {
         "id": "discord_bruteforce_x",
         "series": "datasets/ecg0606_1.csv",
@@ -28,6 +28,7 @@ def _write_case(tmp_path: Path, discords: list[dict]) -> Path:
         "aligned": ["java", "r", "python"],
         "generated_by": "by hand",
     }
+    case.update(fields)
     (tmp_path / "cases").mkdir(exist_ok=True)
     path = tmp_path / "cases" / "discord_bruteforce_x.json"
     path.write_text(json.dumps(case, indent=2) + "\n", encoding="utf-8")
@@ -64,6 +65,21 @@ def test_check_passes_when_no_golden_changes(tmp_path, saxpy_gives, capsys):
     assert export_goldens.main(["--check"]) == 0
     assert path.read_text(encoding="utf-8") == before
     assert "unchanged discord_bruteforce_x.json" in capsys.readouterr().out
+
+
+def test_an_xfail_case_is_skipped(tmp_path, monkeypatch, capsys):
+    xfail = {"reason": "languages disagree", "findings": ["X-1"], "checks": ["r"]}
+    path = _write_case(tmp_path, PINNED, xfail=xfail)
+    before = path.read_text(encoding="utf-8")
+
+    def must_not_run(case):
+        raise AssertionError("export_goldens ran an xfail case")
+
+    monkeypatch.setattr(export_goldens, "repo_root", lambda: tmp_path)
+    monkeypatch.setattr(export_goldens, "run_case", must_not_run)
+    assert export_goldens.main([]) == 0
+    assert "skipped discord_bruteforce_x.json (xfail)" in capsys.readouterr().out
+    assert path.read_text(encoding="utf-8") == before
 
 
 def test_an_update_records_the_saxpy_version(tmp_path, saxpy_gives):
