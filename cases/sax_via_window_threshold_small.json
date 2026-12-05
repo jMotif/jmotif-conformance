@@ -1,0 +1,18 @@
+{
+  "id": "sax_via_window_threshold_small",
+  "series": "datasets/flat_window_18.csv",
+  "slice": [0, null],
+  "operation": "sax_via_window",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "sax_window_count": 13
+  },
+  "aligned": ["java", "r", "python"],
+  "description": "The threshold every other case uses, 0.01, is accepted on the input of sax_via_window_threshold_zero and _negative, constant window included: each language returns all 13 windows. sax_via_window_flat checks the words."
+}

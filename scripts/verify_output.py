@@ -26,6 +26,7 @@ CHECK_KEYS = {
     "hotsax_top_position",
     "rra_overlaps_hotsax_window",
     "rra_ground_truth",
+    "raises",
 }
 # expect keys that compare implementations with each other (verify_consensus()).
 CONSENSUS_KEYS = {"rra_consensus_min_fraction", "sax_windows_agree"}
@@ -41,6 +42,7 @@ BOOLEAN_KEYS = {
 _NESTED_KEYS = {
     "tolerance": {"nn_distance", "accuracy"},
     "rra_ground_truth": {"start", "end", "min_overlap_fraction"},
+    "raises": {"message_contains"},
 }
 _ITEM_KEYS = {
     "rules": {"rule_id", "rule_string", "expanded_rule_string"},
@@ -56,6 +58,10 @@ _ITEM_KEYS = {
 # expansion follows from its right-hand side stays unchecked. Remove an implementation
 # from this set once its library exposes right-hand sides.
 RULE_NAMES_AS_RHS = {"python", "r"}
+
+# The error type expect.raises requires per implementation. R has no invalid-argument
+# class, so any R error type is accepted and the message check is the guard there.
+RAISES_TYPES = {"java": "java.lang.IllegalArgumentException", "python": "ValueError"}
 
 
 def _close(actual: float, expected: float, tol: float) -> bool:
@@ -93,6 +99,17 @@ def expect_errors(expect: Any) -> list[str]:
             extra = sorted(set(item) - allowed) if isinstance(item, dict) else ["<not an object>"]
             if extra:
                 errors.append(f"unknown key(s) in an expect.{key} item: {', '.join(extra)}")
+    if "raises" in expect:
+        raises = expect["raises"]
+        if not (
+            isinstance(raises, dict)
+            and isinstance(raises.get("message_contains"), str)
+            and raises["message_contains"].strip()
+        ):
+            errors.append('expect.raises must be {"message_contains": "<text>"}')
+        others = sorted(set(expect) - {"raises"})
+        if others:
+            errors.append(f"expect.raises cannot be combined with: {', '.join(others)}")
     return errors
 
 
@@ -188,6 +205,25 @@ def verify(
     errors = expect_errors(expect)
     if errors:
         return errors
+
+    # A driver reports the language's invalid-argument error (Java
+    # IllegalArgumentException, Python ValueError, R error) as {"raised": {"type",
+    # "message"}}; any other exception should crash the driver. The type is checked
+    # here too, so a driver that catches more than it should still fails.
+    raised = actual.get("raised")
+    if raised is not None:
+        kind, message = raised.get("type"), str(raised.get("message", ""))
+    if "raises" in expect:
+        want = expect["raises"]["message_contains"]
+        if raised is None:
+            return [f"expected an invalid-argument error mentioning {want!r}; got a result"]
+        if impl in RAISES_TYPES and kind != RAISES_TYPES[impl]:
+            return [f"{kind}: {message!r} is not {RAISES_TYPES[impl]}"]
+        if want.lower() not in message.lower():
+            return [f"{kind}: {message!r} does not mention {want!r}"]
+        return []
+    if raised is not None:
+        return [f"raised {kind}: {message}"]
 
     if sax_input is not None and actual.get("input") != sax_input:
         errors.append("driver input != the case's SAX string")

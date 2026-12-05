@@ -1,0 +1,23 @@
+{
+  "id": "sax_via_window_threshold_zero",
+  "series": "datasets/flat_window_18.csv",
+  "slice": [0, null],
+  "operation": "sax_via_window",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": 0.0,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "raises": {"message_contains": "threshold"}
+  },
+  "aligned": ["java", "r", "python"],
+  "xfail": {
+    "reason": "The maintainer decided on 2026-12-05 that the z-normalization threshold must be > 0; no pinned release checks it. At 0 the constant window 0 (standard deviation 0) passes each release's threshold test and is divided by zero: jmotif-sax 2.0.3 returns words, saxpy 2.1.0 raises ZeroDivisionError, and jmotif-R 1.3.3 raises \"'idx' is out of range [1, 26]\" from idx_to_letter. Fixed by jMotif/SAX#46, seninp/saxpy#33 and jMotif/jmotif-R#57; drop a language from checks when the pins reach a release with its fix.",
+    "findings": ["ZNORM-THRESHOLD"],
+    "checks": ["java", "r", "python"]
+  },
+  "description": "A z-normalization threshold of 0.0 is an invalid argument: Java IllegalArgumentException, Python ValueError, R error, each with a message that names the threshold. sax_via_window_threshold_small runs the same input at 0.01."
+}
