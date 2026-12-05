@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import math
+import re
+import struct
 from typing import Any
 
 from repair_lib import decompress_r0, expand_rule_strings, r0_no_repeated_digram
@@ -26,10 +28,13 @@ CHECK_KEYS = {
     "hotsax_top_position",
     "rra_overlaps_hotsax_window",
     "rra_ground_truth",
+    "rra_discord_count",
+    "rra_discords_in_region",
+    "interpolated",
     "raises",
 }
 # expect keys that compare implementations with each other (verify_consensus()).
-CONSENSUS_KEYS = {"rra_consensus_min_fraction", "sax_windows_agree"}
+CONSENSUS_KEYS = {"rra_consensus_min_fraction", "sax_windows_agree", "interpolated_bits_agree"}
 # expect keys that only tune another check.
 MODIFIER_KEYS = {"tolerance", "rra_min_overlap_fraction", "top_discord_index_tolerance"}
 BOOLEAN_KEYS = {
@@ -38,10 +43,12 @@ BOOLEAN_KEYS = {
     "hotsax_top_in_top_discord",
     "rra_overlaps_hotsax_window",
     "sax_windows_agree",
+    "interpolated_bits_agree",
 }
 _NESTED_KEYS = {
     "tolerance": {"nn_distance", "accuracy"},
     "rra_ground_truth": {"start", "end", "min_overlap_fraction"},
+    "rra_discords_in_region": {"start", "end"},
     "raises": {"message_contains"},
 }
 _ITEM_KEYS = {
@@ -66,6 +73,50 @@ RAISES_TYPES = {"java": "java.lang.IllegalArgumentException", "python": "ValueEr
 
 def _close(actual: float, expected: float, tol: float) -> bool:
     return math.isclose(actual, expected, rel_tol=0.0, abs_tol=tol)
+
+
+def double_bits(value: float) -> str:
+    """The 64-bit IEEE pattern of a double as 16 hex digits, as the drivers print it."""
+    return struct.pack(">d", value).hex()
+
+
+_HEX64 = re.compile(r"[0-9a-f]{16}")
+
+
+def _bits_value(bits: str) -> float:
+    return struct.unpack(">d", bytes.fromhex(bits))[0]
+
+
+def _interpolate_errors(actual: dict[str, Any], case: dict[str, Any]) -> list[str]:
+    """Compare imputed values bit for bit; an expected "NaN" accepts any NaN pattern.
+
+    The sign and payload of a NaN that arithmetic produces depend on the CPU (x86-64 sets
+    the sign bit, arm64 does not), so the expectation does not pin them;
+    interpolated_bits_agree compares the languages' bit patterns with each other.
+    """
+    got_in, got = actual.get("input_bits"), actual.get("values_bits")
+    if not isinstance(got_in, list) or not isinstance(got, list):
+        return ["missing input_bits or values_bits in output"]
+    bad = [b for b in got_in + got if not (isinstance(b, str) and _HEX64.fullmatch(b))]
+    if bad:
+        return [f"not a 16-digit hex bit pattern: {_brief(bad[0])}"]
+    errors: list[str] = []
+    want_in = [double_bits(float(v)) for v in case.get("values", [])]
+    if got_in != want_in:
+        errors.append(f"driver read the input as {got_in}, not {want_in}")
+    want = case["expect"]["interpolated"]
+    if len(got) != len(want):
+        return errors + [f"{len(got)} imputed values != {len(want)}"]
+    for i, (g, w) in enumerate(zip(got, want, strict=True)):
+        expected = float(w)
+        value = _bits_value(g)
+        if math.isnan(expected) and math.isnan(value):
+            continue
+        if g != double_bits(expected):
+            errors.append(
+                f"value[{i}] {value!r} (0x{g}) != {expected!r} (0x{double_bits(expected)})"
+            )
+    return errors
 
 
 def _overlap(a_start: int, a_end: int, b_start: int, b_end: int) -> int:
@@ -101,12 +152,19 @@ def expect_errors(expect: Any) -> list[str]:
                 errors.append(f"unknown key(s) in an expect.{key} item: {', '.join(extra)}")
     if "raises" in expect:
         raises = expect["raises"]
-        if not (
-            isinstance(raises, dict)
-            and isinstance(raises.get("message_contains"), str)
-            and raises["message_contains"].strip()
-        ):
-            errors.append('expect.raises must be {"message_contains": "<text>"}')
+        want = raises.get("message_contains") if isinstance(raises, dict) else None
+        if isinstance(want, dict):
+            # one text per language, for errors whose wording the libraries do not share
+            good = bool(want) and set(want) <= {"java", "r", "python"} and all(
+                isinstance(v, str) and v.strip() for v in want.values()
+            )
+        else:
+            good = isinstance(want, str) and bool(want.strip())
+        if not good:
+            errors.append(
+                'expect.raises must be {"message_contains": "<text>"} or '
+                '{"message_contains": {"<language>": "<text>", ...}}'
+            )
         others = sorted(set(expect) - {"raises"})
         if others:
             errors.append(f"expect.raises cannot be combined with: {', '.join(others)}")
@@ -232,6 +290,10 @@ def verify(
         kind, message = raised["type"], raised["message"]
     if "raises" in expect:
         want = expect["raises"]["message_contains"]
+        if isinstance(want, dict):
+            if impl not in want:
+                return [f"expect.raises.message_contains has no text for {impl}"]
+            want = want[impl]
         if raised is None:
             return [f"expected an invalid-argument error mentioning {want!r}; got a result"]
         if impl in RAISES_TYPES and kind != RAISES_TYPES[impl]:
@@ -332,6 +394,38 @@ def verify(
         if "sax_window_count" in expect and len(got) != expect["sax_window_count"]:
             errors.append(f"{len(got)} SAX windows != {expect['sax_window_count']}")
 
+    if "interpolated" in expect:
+        errors.extend(_interpolate_errors(actual, case))
+
+    if "rra_discord_count" in expect:
+        spans = actual.get("rra_discords")
+        if not isinstance(spans, list):
+            errors.append("missing rra_discords in output")
+        elif len(spans) != expect["rra_discord_count"]:
+            shown = ", ".join(f"[{s['start']}, {s['end']})" for s in spans[:5])
+            errors.append(
+                f"{len(spans)} RRA discords != {expect['rra_discord_count']} ({shown or 'none'})"
+            )
+
+    if "rra_discords_in_region" in expect:
+        region = expect["rra_discords_in_region"]
+        spans = actual.get("rra_discords")
+        if not isinstance(spans, list):
+            errors.append("missing rra_discords in output")
+        elif not spans:
+            # every discord in the region, and at least one: no discord is not a pass
+            errors.append(
+                f"no RRA discord to check against the region [{region['start']}, {region['end']})"
+            )
+        else:
+            for span in spans:
+                start, end = int(span["start"]), int(span["end"])
+                if _overlap(start, end, int(region["start"]), int(region["end"])) == 0:
+                    errors.append(
+                        f"RRA discord [{start}, {end}) misses the region "
+                        f"[{region['start']}, {region['end']})"
+                    )
+
     if "top_discord_contains_index" in expect:
         idx = expect["top_discord_contains_index"]
         tol = int(expect.get("top_discord_index_tolerance", 0))
@@ -399,8 +493,10 @@ def expects_consensus(case: dict[str, Any]) -> bool:
     expect = case.get("expect")
     if not isinstance(expect, dict):
         return False
-    return expect.get("rra_consensus_min_fraction") is not None or bool(
-        expect.get("sax_windows_agree")
+    return (
+        expect.get("rra_consensus_min_fraction") is not None
+        or bool(expect.get("sax_windows_agree"))
+        or bool(expect.get("interpolated_bits_agree"))
     )
 
 
@@ -473,6 +569,31 @@ def _sax_consensus(results: dict[str, dict[str, Any]], participants: list[str]) 
     return errors
 
 
+def _bits_consensus(results: dict[str, dict[str, Any]], participants: list[str]) -> list[str]:
+    errors: list[str] = []
+    bits: dict[str, list[str]] = {}
+    for impl in participants:
+        r = results.get(impl)
+        values = r.get("values_bits") if isinstance(r, dict) else None
+        if not isinstance(values, list):
+            errors.append(f"consensus: missing values_bits for aligned impl '{impl}'")
+            continue
+        bits[impl] = values
+    if errors:
+        return errors
+    impls = sorted(bits)
+    for i in range(len(impls)):
+        for j in range(i + 1, len(impls)):
+            a, b = bits[impls[i]], bits[impls[j]]
+            if len(a) != len(b):
+                errors.append(f"{impls[i]} vs {impls[j]}: {len(a)} vs {len(b)} imputed values")
+            elif a != b:
+                diff = [k for k in range(len(a)) if a[k] != b[k]]
+                shown = ", ".join(f"{k}: 0x{a[k]} vs 0x{b[k]}" for k in diff[:3])
+                errors.append(f"{impls[i]} vs {impls[j]}: imputed bits differ ({shown})")
+    return errors
+
+
 def verify_consensus(
     results: dict[str, dict[str, Any]],
     case: dict[str, Any],
@@ -504,4 +625,6 @@ def verify_consensus(
         errors.extend(_rra_consensus(results, case, participants))
     if expect.get("sax_windows_agree"):
         errors.extend(_sax_consensus(results, participants))
+    if expect.get("interpolated_bits_agree"):
+        errors.extend(_bits_consensus(results, participants))
     return errors

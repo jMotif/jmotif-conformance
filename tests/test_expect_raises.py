@@ -26,13 +26,21 @@ REJECTED = {
     "java": {
         "raised": {
             "type": "java.lang.IllegalArgumentException",
-            "message": "normalization threshold must be > 0, got 0.0",
+            "message": "normalization threshold must be finite and > 0, got 0.0",
         }
     },
     "python": {
-        "raised": {"type": "ValueError", "message": "znorm_threshold must be > 0, got 0.0"}
+        "raised": {
+            "type": "ValueError",
+            "message": "znorm_threshold must be finite and > 0, got 0.0",
+        }
     },
-    "r": {"raised": {"type": "Rcpp::exception", "message": "n_threshold must be > 0, got 0"}},
+    "r": {
+        "raised": {
+            "type": "Rcpp::exception",
+            "message": "'n_threshold' must be finite and > 0, got 0",
+        }
+    },
 }
 # What a library that accepts the threshold returns instead (the pinned releases).
 ACCEPTED = {"sax_windows": [{"index": 0, "word": "ddd"}]}
@@ -102,7 +110,9 @@ def test_the_wrong_error_type_fails(impl, kind):
 
 
 def test_any_r_error_type_with_the_message_passes():
-    out = {"raised": {"type": "simpleError", "message": "n_threshold must be > 0, got 0"}}
+    out = {
+        "raised": {"type": "simpleError", "message": "'n_threshold' must be finite and > 0, got 0"}
+    }
     assert verify(out, _case(), impl="r") == []
 
 
@@ -122,7 +132,8 @@ def test_an_error_in_an_ordinary_case_fails():
     case = _case(expect={"sax_window_count": 13})
     errors = verify(REJECTED["java"], case, impl="java")
     assert errors == [
-        "raised java.lang.IllegalArgumentException: normalization threshold must be > 0, got 0.0"
+        "raised java.lang.IllegalArgumentException: "
+        "normalization threshold must be finite and > 0, got 0.0"
     ]
 
 
@@ -133,8 +144,8 @@ def test_an_error_in_an_ordinary_case_fails():
         ["threshold"],
         0,
         {"type": "simpleError"},
-        {"message": "n_threshold must be > 0, got 0"},
-        {"type": ["simpleError"], "message": ["n_threshold must be > 0, got 0"]},
+        {"message": "'n_threshold' must be finite and > 0, got 0"},
+        {"type": ["simpleError"], "message": ["'n_threshold' must be finite and > 0, got 0"]},
     ],
 )
 @pytest.mark.parametrize(
@@ -274,10 +285,9 @@ def _run_driver(monkeypatch, capsys, exc: Exception) -> dict:
 
 
 def test_python_driver_reports_value_error(monkeypatch, capsys):
-    out = _run_driver(monkeypatch, capsys, ValueError("znorm_threshold must be > 0, got 0.0"))
-    assert out == {
-        "raised": {"type": "ValueError", "message": "znorm_threshold must be > 0, got 0.0"}
-    }
+    message = "znorm_threshold must be finite and > 0, got 0.0"
+    out = _run_driver(monkeypatch, capsys, ValueError(message))
+    assert out == {"raised": {"type": "ValueError", "message": message}}
 
 
 def test_python_driver_lets_other_errors_through(monkeypatch, capsys):

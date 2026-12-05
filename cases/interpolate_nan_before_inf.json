@@ -1,0 +1,24 @@
+{
+  "id": "interpolate_nan_before_inf",
+  "operation": "interpolate_nan",
+  "values": [
+    "1.0",
+    "NaN",
+    "Infinity"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "1.0",
+      "Infinity",
+      "Infinity"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "A NaN between 1 and +Infinity: 1 + (Infinity - 1) * 1 / 2 = Infinity. Ruling 1 of 2026-12-05; compared bit for bit, with TSProcessor.interpolateNaN, saxpy.interpolate_nan and jmotif::interpolate_nan."
+}

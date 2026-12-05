@@ -1,0 +1,30 @@
+{
+  "id": "discord_hotsax_sine_repeat",
+  "series": "datasets/sine_600_p50.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_hotsax",
+  "params": {
+    "window": 50,
+    "paa": 5,
+    "alphabet": 4,
+    "num_discords": 3,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "discords": [],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Ruling 2: a best discord with NN distance below 1e-9 is a repeat, not a discord. datasets/sine_600_p50.csv is sin(2*pi*k/50), k = 0..599: window 50 holds one period, so every window repeats 50 points away up to rounding (NN distance about 3e-14). Three discords are requested and none is reported.",
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased)"
+}

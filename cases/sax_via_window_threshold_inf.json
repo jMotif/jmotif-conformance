@@ -1,0 +1,27 @@
+{
+  "id": "sax_via_window_threshold_inf",
+  "series": "datasets/flat_window_18.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "sax_via_window",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": "Infinity",
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "raises": {
+      "message_contains": "finite and > 0"
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Ruling 10: the z-normalization threshold must be finite and > 0, so +Infinity is rejected like 0 and -1, with the message of ruling 19 (\"must be finite and > 0, got X\"). JSON has no infinity: the case gives the threshold as the string \"Infinity\", which every driver converts to a double."
+}

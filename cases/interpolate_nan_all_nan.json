@@ -1,0 +1,26 @@
+{
+  "id": "interpolate_nan_all_nan",
+  "operation": "interpolate_nan",
+  "values": [
+    "NaN",
+    "NaN",
+    "NaN",
+    "NaN"
+  ],
+  "params": {},
+  "expect": {
+    "raises": {
+      "message_contains": {
+        "java": "unable to impute NaN: all 4 values of the series are NaN",
+        "python": "the series has no valid (non-NaN) value",
+        "r": "holds only NaN or NA, so there is no value to impute from"
+      }
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "A series with no valid value cannot be imputed: Java IllegalArgumentException, Python ValueError, R error. The libraries word the error differently, so the case gives each language's text. A single text such as \"NaN\" would also match R's \"could not find function \\\"interpolate_nan\\\"\" on a jmotif-R without the function, since the match ignores case."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "interpolate_nan_interior_thirds",
+  "operation": "interpolate_nan",
+  "values": [
+    "16.64",
+    "NaN",
+    "NaN",
+    "-1.04"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "16.64",
+      "10.746666666666666",
+      "4.8533333333333335",
+      "-1.04"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "A run of two NaN between 16.64 and -1.04: 10.746666666666666 and 4.8533333333333335, bit for bit. Ruling 1 of 2026-12-05; compared bit for bit, with TSProcessor.interpolateNaN, saxpy.interpolate_nan and jmotif::interpolate_nan."
+}

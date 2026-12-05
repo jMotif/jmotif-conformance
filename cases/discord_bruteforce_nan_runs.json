@@ -1,0 +1,36 @@
+{
+  "id": "discord_bruteforce_nan_runs",
+  "series": "datasets/ecg0606_800_nan.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 100,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 430,
+        "nn_distance": 5.325821680395738
+      },
+      {
+        "position": 318,
+        "nn_distance": 4.337771594781804
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Ruling 1 at the discord entry point: the first 800 points of ecg0606 with NaN at 0-2 (leading), 150-153, 445-449 (inside the top discord's window), 600-604 and 797-799 (trailing). The result must equal that on the imputed series (discord_bruteforce_nan_runs_imputed; tests/test_rulings_checks.py checks the two pins match).",
+  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+}

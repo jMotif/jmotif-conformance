@@ -1,0 +1,25 @@
+{
+  "id": "discord_bruteforce_threshold_nan",
+  "series": "datasets/sine_600_p50_bump.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 50,
+    "num_discords": 3,
+    "threshold": "NaN"
+  },
+  "expect": {
+    "raises": {
+      "message_contains": "finite and > 0"
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Rulings 10 and 19 at the discord entry points: brute force rejects a threshold of NaN with the message \"... must be finite and > 0, got X\", as sax_via_window does."
+}

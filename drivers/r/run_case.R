@@ -173,9 +173,30 @@ run_saxvsm_classify <- function(case, root) {
   )
 }
 
+# The 64-bit IEEE pattern of each double as 16 hex digits, sign and NaN payload kept.
+double_bits <- function(x) {
+  vapply(x, function(v) {
+    paste(as.character(writeBin(v, raw(), size = 8L, endian = "big")), collapse = "")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+run_interpolate_nan <- function(case) {
+  values <- as.numeric(unlist(case$values))
+  imputed <- interpolate_nan(values)
+  list(input_bits = I(double_bits(values)), values_bits = I(double_bits(imputed)))
+}
+
 run_case <- function(case, root) {
   op <- case$operation
   params <- case$params
+  if (!is.null(params$threshold)) {
+    # A case may give the threshold as the string "Infinity" (JSON has no infinity).
+    params$threshold <- as.numeric(params$threshold)
+  }
+
+  if (op == "interpolate_nan") {
+    return(run_interpolate_nan(case))
+  }
 
   if (op == "repair") {
     sax_string <- load_sax_string(case, root)
@@ -203,9 +224,6 @@ run_case <- function(case, root) {
       params$num_discords,
       seed
     )
-    if (nrow(discords) < 1) {
-      stop("RRA found no discords", call. = FALSE)
-    }
     hot <- find_discords_hotsax(
       series,
       params$window,
@@ -214,13 +232,19 @@ run_case <- function(case, root) {
       params$threshold,
       1L
     )
-    return(list(
-      top_discord = list(
-        start = as.integer(discords$start[1]),
-        end = as.integer(discords$end[1])
-      ),
-      hotsax_top_position = as.integer(hot$position[1])
-    ))
+    # No discord is a valid answer (a repeated pattern); the checks that need
+    # top_discord or hotsax_top_position fail when they are missing.
+    spans <- lapply(seq_len(nrow(discords)), function(i) {
+      list(start = as.integer(discords$start[i]), end = as.integer(discords$end[i]))
+    })
+    result <- list(rra_discords = spans)
+    if (length(spans) > 0) {
+      result$top_discord <- spans[[1]]
+    }
+    if (nrow(hot) > 0) {
+      result$hotsax_top_position <- as.integer(hot$position[1])
+    }
+    return(result)
   }
 
   if (op == "discord_bruteforce") {
