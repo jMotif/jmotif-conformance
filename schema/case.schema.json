@@ -34,6 +34,14 @@
     "sax_string_file": {
       "type": "string"
     },
+    "values": {
+      "description": "interpolate_nan input: each value as a decimal, NaN, Infinity or -Infinity (JSON has no NaN or infinity).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(NaN|-?Infinity|-?[0-9]+(\\.[0-9]+)?([eE][-+]?[0-9]+)?)$"
+      }
+    },
     "slice": {
       "type": "array",
       "prefixItems": [
@@ -59,7 +67,8 @@
         "repair",
         "sequitur",
         "saxvsm_classify",
-        "rra_discord"
+        "rra_discord",
+        "interpolate_nan"
       ]
     },
     "params": {
@@ -277,7 +286,39 @@
       }
     },
     {
-      "description": "A threshold must be > 0, except in a case that expects the call to raise.",
+      "if": {
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "const": "interpolate_nan"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "params": {
+            "$ref": "#/$defs/params_none"
+          },
+          "expect": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/expect_interpolate"
+              },
+              {
+                "$ref": "#/$defs/expect_raises"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "description": "A threshold must be a number > 0, except in a case that expects the call to raise.",
       "if": {
         "properties": {
           "expect": {
@@ -292,6 +333,7 @@
           "params": {
             "properties": {
               "threshold": {
+                "type": "number",
                 "exclusiveMinimum": 0
               }
             }
@@ -309,7 +351,15 @@
       ]
     },
     "threshold": {
-      "type": "number"
+      "description": "A number, or the string \"Infinity\" (JSON has no infinity).",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "const": "Infinity"
+        }
+      ]
     },
     "xfail": {
       "type": "object",
@@ -488,7 +538,7 @@
       "properties": {
         "discords": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -634,7 +684,7 @@
       "minProperties": 1
     },
     "expect_raises": {
-      "description": "The call fails with the language's invalid-argument error (Java IllegalArgumentException, Python ValueError, R error) whose message contains message_contains, case ignored.",
+      "description": "The call fails with the language's invalid-argument error (Java IllegalArgumentException, Python ValueError, R error) whose message contains message_contains (one text, or one per language), case ignored.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -643,8 +693,32 @@
           "additionalProperties": false,
           "properties": {
             "message_contains": {
-              "type": "string",
-              "minLength": 1
+              "description": "Text the message must contain, case ignored: one text for every language, or one per language.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "properties": {
+                    "java": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "r": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "python": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              ]
             }
           },
           "required": [
@@ -654,6 +728,27 @@
       },
       "required": [
         "raises"
+      ]
+    },
+    "expect_interpolate": {
+      "description": "interpolated: the imputed series, compared bit for bit (an expected NaN accepts any NaN pattern); interpolated_bits_agree: every language gives the same bits.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "interpolated": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^(NaN|-?Infinity|-?[0-9]+(\\.[0-9]+)?([eE][-+]?[0-9]+)?)$"
+          }
+        },
+        "interpolated_bits_agree": {
+          "const": true
+        }
+      },
+      "required": [
+        "interpolated"
       ]
     },
     "expect_rra": {
@@ -710,6 +805,28 @@
         },
         "hotsax_top_in_top_discord": {
           "const": true
+        },
+        "rra_discord_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rra_discords_in_region": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ]
         }
       },
       "minProperties": 1

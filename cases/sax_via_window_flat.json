@@ -30,11 +30,6 @@
     "sax_windows_agree": true
   },
   "aligned": ["java", "r", "python"],
-  "xfail": {
-    "reason": "Windows 0 (constant 5.0), 6 (ramp 0..0.005) and 12 (ramp 5.000..5.005) have a standard deviation below the 0.01 threshold. The maintainer decided that such a window z-normalizes to zeros, as jmotif-sax does, which gives 'ccc' for all three. saxpy centres the window without scaling and gives 'bcc' at windows 6 and 12 (PY-26). jmotif-R keeps the raw values and gives 'ddd' at windows 0 and 12; no jmotif-R finding covers this rule yet.",
-    "findings": ["PY-26", "CONF-25"],
-    "checks": ["python", "r", "consensus"]
-  },
   "description": "Sub-threshold z-normalization with an even alphabet; words are jmotif-sax's, which follow the zeros rule. Windows 1-5 and 7-11 straddle a step and normalize as usual.",
   "generated_by": "jmotif-sax 2.0.3 (zeros rule)"
 }

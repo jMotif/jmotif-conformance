@@ -135,6 +135,10 @@ def java_args(case: dict, root: Path) -> list[str]:
     if case["operation"] in {"repair", "sequitur"}:
         args.extend(["--sax-string-file", case["sax_string_file"]])
         return args
+    if case["operation"] == "interpolate_nan":
+        # Double.parseDouble reads the same spellings as Python: NaN, Infinity, -Infinity.
+        args.extend(["--values", ",".join(case["values"])])
+        return args
 
     args.extend(["--series", case["series"]])
     start, end = case.get("slice", [0, None])

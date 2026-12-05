@@ -18,7 +18,7 @@
     "discords": [
       {
         "position": 221,
-        "nn_distance": 5.6821423521009375
+        "nn_distance": 5.682142352100938
       },
       {
         "position": 16,
@@ -35,5 +35,5 @@
     "python"
   ],
   "description": "Last-window edge case: the last window is the top discord's true nearest neighbour. Series: numpy default_rng(23).standard_normal(300).cumsum(); last window starts at 270.",
-  "generated_by": "saxpy export_goldens.py"
+  "generated_by": "saxpy 2.1.0 (62c099a), export_goldens.py"
 }

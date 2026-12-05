@@ -1,4 +1,6 @@
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,6 +47,7 @@ public class ConformanceRunner {
     int numDiscords = 2;
     double threshold = 0.01;
     String nrStrategy = "NONE";
+    String values = null;
 
     for (int i = 1; i < args.length; i++) {
       switch (args[i]) {
@@ -81,12 +84,27 @@ public class ConformanceRunner {
         case "--nr-strategy":
           nrStrategy = args[++i];
           break;
+        case "--values":
+          values = args[++i];
+          break;
         default:
           throw new IllegalArgumentException("unknown flag: " + args[i]);
       }
     }
 
     switch (operation) {
+      case "interpolate_nan":
+        if (values == null) {
+          throw new IllegalArgumentException("--values is required");
+        }
+        double[] raw = parseValues(values);
+        try {
+          printInterpolateResult(raw, interpolateNaN(raw));
+        }
+        catch (IllegalArgumentException e) {
+          printRaised(e);
+        }
+        break;
       case "repair":
         if (saxStringFile == null) {
           throw new IllegalArgumentException("--sax-string-file is required");
@@ -127,6 +145,57 @@ public class ConformanceRunner {
       default:
         throw new IllegalArgumentException("unsupported operation: " + operation);
     }
+  }
+
+  private static double[] parseValues(String text) {
+    if (text.isEmpty()) {
+      return new double[0];
+    }
+    String[] parts = text.split(",", -1);
+    double[] res = new double[parts.length];
+    for (int i = 0; i < parts.length; i++) {
+      res[i] = Double.parseDouble(parts[i]);
+    }
+    return res;
+  }
+
+  /**
+   * TSProcessor.interpolateNaN, called by reflection so the driver still compiles against a
+   * jmotif-sax without it; there the call fails and the case reports the error.
+   */
+  private static double[] interpolateNaN(double[] series) throws Exception {
+    Method method = TSProcessor.class.getMethod("interpolateNaN", double[].class);
+    try {
+      return (double[]) method.invoke(null, (Object) series);
+    }
+    catch (InvocationTargetException e) {
+      if (e.getCause() instanceof Exception) {
+        throw (Exception) e.getCause();
+      }
+      throw e;
+    }
+  }
+
+  private static void appendBits(StringBuilder sb, double[] values) {
+    sb.append('[');
+    for (int i = 0; i < values.length; i++) {
+      if (i > 0) {
+        sb.append(',');
+      }
+      // the raw pattern: doubleToLongBits would fold every NaN into 0x7ff8000000000000
+      sb.append('"').append(String.format("%016x", Double.doubleToRawLongBits(values[i])))
+          .append('"');
+    }
+    sb.append(']');
+  }
+
+  private static void printInterpolateResult(double[] input, double[] imputed) {
+    StringBuilder sb = new StringBuilder("{\"input_bits\":");
+    appendBits(sb, input);
+    sb.append(",\"values_bits\":");
+    appendBits(sb, imputed);
+    sb.append('}');
+    System.out.println(sb);
   }
 
   private static String loadSaxString(Path path) throws IOException {
@@ -287,7 +356,7 @@ public class ConformanceRunner {
     System.err.println("usage: ConformanceRunner <operation> [--repo-root PATH] "
         + "[--series PATH | --sax-string-file PATH] "
         + "[--slice-start N] [--slice-end N] [--window N] [--paa N] [--alphabet N] "
-        + "[--num-discords N] [--threshold X] [--nr-strategy NAME]");
+        + "[--num-discords N] [--threshold X] [--nr-strategy NAME] [--values X,Y,...]");
     System.exit(2);
   }
 }

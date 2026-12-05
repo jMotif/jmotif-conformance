@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -46,6 +47,23 @@ def run_repair(sax_string: str) -> dict:
     )
 
 
+def double_bits(value: float) -> str:
+    """The 64-bit IEEE pattern of a double as 16 hex digits, sign and NaN payload kept."""
+    return struct.pack(">d", value).hex()
+
+
+def run_interpolate_nan(values: list[str]) -> dict:
+    import numpy as np
+    from saxpy import interpolate_nan
+
+    series = np.array([float(v) for v in values], dtype=float)
+    imputed = interpolate_nan(series)
+    return {
+        "input_bits": [double_bits(float(v)) for v in series],
+        "values_bits": [double_bits(float(v)) for v in imputed],
+    }
+
+
 def run_case(case: dict) -> dict:
     import numpy as np
     from saxpy.discord import find_discords_brute_force
@@ -53,7 +71,13 @@ def run_case(case: dict) -> dict:
     from saxpy.sax import sax_via_window
 
     op = case["operation"]
-    params = case.get("params", {})
+    params = dict(case.get("params", {}))
+    if "threshold" in params:
+        # A case may give the threshold as the string "Infinity" (JSON has no infinity).
+        params["threshold"] = float(params["threshold"])
+
+    if op == "interpolate_nan":
+        return run_interpolate_nan(case["values"])
 
     if op == "repair":
         return run_repair(load_sax_string(case, repo_root()))
@@ -113,9 +137,6 @@ def run_case(case: dict) -> dict:
             num_discords=params["num_discords"],
             random_state=params.get("seed", 0),
         )
-        if not discords:
-            raise RuntimeError("RRA found no discords")
-        top = discords[0]
         hot = find_discords_hotsax(
             series,
             win_size=params["window"],
@@ -124,10 +145,16 @@ def run_case(case: dict) -> dict:
             alphabet_size=params["alphabet"],
             znorm_threshold=params["threshold"],
         )
-        return {
-            "top_discord": {"start": int(top.start), "end": int(top.end)},
-            "hotsax_top_position": int(hot[0][0]),
+        # No discord is a valid answer (a repeated pattern); the checks that need
+        # top_discord or hotsax_top_position fail when they are missing.
+        result: dict = {
+            "rra_discords": [{"start": int(d.start), "end": int(d.end)} for d in discords]
         }
+        if discords:
+            result["top_discord"] = result["rra_discords"][0]
+        if hot:
+            result["hotsax_top_position"] = int(hot[0][0])
+        return result
 
     series = np.asarray(load_series(case, repo_root()), dtype=float)
 

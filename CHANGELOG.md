@@ -8,6 +8,54 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Cases for the maintainer's rulings of 2026-12-05**, run against the rulings PRs
+  jMotif/SAX#52, seninp/saxpy#39 and jMotif/jmotif-R#64. Every new case fails on the
+  three libraries' masters, except the control `sax_via_window_nan_runs_imputed`, and passes on
+  the PR heads except where an xfail entry says why.
+  - *NaN imputation (ruling 1).* A new operation, `interpolate_nan`, calls
+    `TSProcessor.interpolateNaN`, `saxpy.interpolate_nan` and `jmotif::interpolate_nan`.
+    The drivers print every value's 64-bit pattern, and the harness compares the patterns
+    with the case and across the languages, bit for bit. Nine cases: an interior run, two
+    vectors whose last bits depend on the evaluation order (`{1.36, NaN×4, -3.7}` and
+    `{16.64, NaN, NaN, -1.04}`), leading and trailing runs, a single valid value, several
+    runs in one series, a NaN after and before +Infinity, and a series of NaN only (an
+    error). `{+Infinity, NaN, 3}` gives NaN in all three, as the formula does; on x86-64 the
+    bits are `0xfff8000000000000` in each. `sax_via_window_nan_runs` checks that SAX on a
+    series with NaN gives the words of the imputed series (`sax_via_window_nan_runs_imputed`).
+  - *Discord tolerance (ruling 2).* On the repeated sine `sin(2*pi*k/50)`, `k = 0..599`,
+    window 50, brute force and HOT-SAX report no discord. With a bump at 300..310 they
+    report 304 and 254, and stop. RRA on the sine reports one discord, the 249-point
+    interval `[200, 449)` with distance 0.1417. That interval has no repeat that does not
+    overlap it, so it is a real discord and not round-off, and RRA stops at the next
+    candidate. On the bump series RRA reports one discord, which overlaps the bump. At the
+    masters, brute force and HOT-SAX return all three requested discords, and RRA in Python
+    and R returns two on the sine and three on the bump. Java RRA runs GrammarViz
+    v3.0.7, which has no tolerance, so `rra_sine_repeat` and `rra_sine_bump` are expected
+    failures for Java.
+  - *Threshold +Infinity (rulings 10 and 19).* `sax_via_window_threshold_inf` expects the
+    error, and the zero and negative cases now expect the message text `finite and > 0`.
+    A case may give a threshold of `"Infinity"` (a string; JSON has no infinity) when it
+    expects an error.
+- **Checks** `interpolated` and `interpolated_bits_agree`, `rra_discord_count`, and
+  `rra_discords_in_region`; an expected `discords: []`; and `expect.raises.message_contains`
+  with one text per language. The RRA drivers report every discord (`rra_discords`). When
+  RRA finds none, they report no `top_discord` instead of failing, and the checks that need
+  `top_discord` fail. 222 harness unit tests, up from 171.
+
+### Changed
+- **Pins:** jmotif-sax, saxpy and jmotif-R move to the heads of the rulings PRs (dd60949,
+  62c099a, 32da4ee). These commits are not releases, and each pin moves to its merge commit
+  when its PR lands. The move also picks up fixes already merged on the saxpy and jmotif-R
+  masters. `rra_rw300_seed152_exact_tail` and `sax_via_window_flat` now pass in all three
+  languages, so their xfail entries are gone. On `rra_ecg_top_region_w150`, Python and R
+  report `[2042, 2199)` instead of `[1283, 1458)`, and consensus passes. The threshold-zero
+  and threshold-negative cases pass in all three languages, so their xfail entries are gone.
+  Five discord goldens change by one unit in the last place (for example 5.279080006171839
+  to 5.2790800061718395). saxpy master already gives the new values, so saxpy#39 did not
+  cause the change.
+- **Harness self-tests** use the threshold message of ruling 19,
+  `... must be finite and > 0, got X`.
+
 - **Error cases (`expect.raises`).** A case with
   `"expect": {"raises": {"message_contains": "<text>"}}` passes only when the call is
   rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`, R with an

@@ -103,19 +103,19 @@ public class RRAConformanceRunner {
 
     DiscordRecords discords = RRAImplementation.series2RRAAnomalies(series, numDiscords, intervals,
         threshold, new Random(seed));
-    if (discords.getSize() == 0) {
-      throw new IllegalStateException("RRA found no discords");
+    // No discord is a valid answer (a repeated pattern); the checks that need top_discord or
+    // hotsax_top_position fail when they are missing.
+    ArrayList<int[]> spans = new ArrayList<int[]>();
+    for (int i = 0; i < discords.getSize(); i++) {
+      DiscordRecord d = discords.get(i);
+      spans.add(new int[] { d.getPosition(), d.getPosition() + d.getLength() });
     }
-
-    DiscordRecord top = discords.get(0);
-    int start = top.getPosition();
-    int end = start + top.getLength();
 
     DiscordRecords hot = HOTSAXImplementation.series2Discords(series, 1, window, paa, alphabet,
         parseNrStrategy(nrStrategy), threshold);
-    int hotPos = hot.get(0).getPosition();
+    Integer hotPos = hot.getSize() > 0 ? hot.get(0).getPosition() : null;
 
-    return new RraResult(start, end, hotPos);
+    return new RraResult(spans, hotPos);
   }
 
   private static SAXRecords saxViaWindow(double[] series, int window, int paa, int alphabet,
@@ -142,21 +142,36 @@ public class RRAConformanceRunner {
     return slice;
   }
 
+  private static void appendSpan(StringBuilder sb, int[] span) {
+    sb.append("{\"start\":").append(span[0]).append(",\"end\":").append(span[1]).append('}');
+  }
+
   private static void printResult(RraResult result) {
-    StringBuilder sb = new StringBuilder();
-    sb.append("{\"top_discord\":{\"start\":").append(result.start).append(",\"end\":")
-        .append(result.end).append("},\"hotsax_top_position\":").append(result.hotPos).append('}');
+    StringBuilder sb = new StringBuilder("{\"rra_discords\":[");
+    for (int i = 0; i < result.spans.size(); i++) {
+      if (i > 0) {
+        sb.append(',');
+      }
+      appendSpan(sb, result.spans.get(i));
+    }
+    sb.append(']');
+    if (!result.spans.isEmpty()) {
+      sb.append(",\"top_discord\":");
+      appendSpan(sb, result.spans.get(0));
+    }
+    if (result.hotPos != null) {
+      sb.append(",\"hotsax_top_position\":").append(result.hotPos);
+    }
+    sb.append('}');
     System.out.println(sb);
   }
 
   static final class RraResult {
-    final int start;
-    final int end;
-    final int hotPos;
+    final ArrayList<int[]> spans;
+    final Integer hotPos;
 
-    RraResult(int start, int end, int hotPos) {
-      this.start = start;
-      this.end = end;
+    RraResult(ArrayList<int[]> spans, Integer hotPos) {
+      this.spans = spans;
       this.hotPos = hotPos;
     }
   }
