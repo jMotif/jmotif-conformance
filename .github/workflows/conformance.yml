@@ -65,3 +65,8 @@ jobs:
 
       - name: Run conformance suite
         run: ./scripts/run_all.sh
+
+      # Fails when saxpy at its pin would change a golden, even within a check's
+      # tolerance, so the goldens do not go stale when the saxpy pin moves.
+      - name: Goldens match saxpy at its pin
+        run: .build/python-venv/bin/python scripts/export_goldens.py --check

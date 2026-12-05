@@ -231,7 +231,9 @@ installed in `.build/python-venv`:
 git diff cases/
 ```
 
-Review the diff before committing.
+Review the diff before committing. A rewritten case records the saxpy version and commit in
+`generated_by`. `export_goldens.py --check` writes nothing and exits 1 if any golden would
+change; CI runs it after the suite.
 
 ## RRA vs HOT-SAX wall-clock (benchmark)
 

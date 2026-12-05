@@ -368,3 +368,40 @@ def test_sax_consensus_missing_output_fails():
     results = {"java": _windows("cca bbb bbb abc acc"), "r": {}, "python": _windows("cca")}
     errs = verify_consensus(results, _sax_case(), ["java", "r", "python"])
     assert any("missing sax_windows" in e and "'r'" in e for e in errs), errs
+
+
+# --- discord checks -------------------------------------------------------------------
+
+
+def _discord_case() -> dict:
+    return {
+        "operation": "discord_bruteforce",
+        "expect": {
+            "discords": [
+                {"position": 430, "nn_distance": 5.329943760961585},
+                {"position": 318, "nn_distance": 4.337771594781804},
+            ],
+            "tolerance": {"nn_distance": 1e-6},
+        },
+    }
+
+
+def _discords(*pairs: tuple[int, float]) -> dict:
+    return {"discords": [{"position": p, "nn_distance": d} for p, d in pairs]}
+
+
+def test_discords_that_match_pass():
+    actual = _discords((430, 5.3299432), (318, 4.337771594781804))  # within 1e-6
+    assert verify(actual, _discord_case()) == []
+
+
+def test_a_discord_at_another_position_fails():
+    actual = _discords((430, 5.329943760961585), (319, 4.337771594781804))
+    assert verify(actual, _discord_case()) == ["discord[1] position 319 != 318"]
+
+
+def test_a_discord_distance_outside_the_tolerance_fails():
+    actual = _discords((430, 5.329946), (318, 4.337771594781804))
+    errors = verify(actual, _discord_case())
+    assert len(errors) == 1
+    assert errors[0].startswith("discord[0] distance 5.329946 != 5.329943760961585")

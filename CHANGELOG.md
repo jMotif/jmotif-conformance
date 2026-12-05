@@ -60,6 +60,14 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **`export_goldens.py` records saxpy's version and has a `--check` mode (CONF-5).** Since the
+  first version (2026-07-09) a regenerated case got `generated_by: "saxpy export_goldens.py"`,
+  with no saxpy version or commit. It now gets, for example,
+  `"saxpy 2.1.0 (8aa2b4c), export_goldens.py"`: the installed version, and the commit when
+  saxpy is a git checkout, as bootstrap installs it. `--check` writes nothing, prints
+  `would update <case>` for each golden saxpy would change, and exits 1 if there is one. CI
+  runs it after the conformance suite, so a golden that drifts within its tolerance after a
+  saxpy pin bump fails the run. At the current pin it changes no case and exits 0.
 - **Run summary and exit status (CONF-6).** `run_all.py` ends with the totals, e.g.
   `79 checks: 68 passed, 0 failed, 11 expected failures`, and prints `SKIP` for a language a
   case is not aligned to. Since the first version (2026-07-09) a run that executed no check
@@ -131,6 +139,11 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **Harness tests for the discord, `load_env` and Java argument code (CONF-10).** The 147
+  unit tests passed with the discord position check disabled, with the `nn_distance` check
+  disabled, with `load_env` no longer resolving `${NAME:-default}`, and with `java_args`
+  dropping `--threshold` from discord cases. New tests in `test_verify_output.py` and
+  `test_run_all.py` fail on each of these four changes. Tests only; results do not change.
 - **A malformed driver output fails its check instead of stopping the run.** `verify()` took
   the driver's output to be a JSON object and `raised` to be an object with `type` and
   `message`. Output such as `[]` or `{"raised": "x"}` raised `AttributeError` outside

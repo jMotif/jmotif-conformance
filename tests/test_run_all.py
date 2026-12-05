@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from case_lib import resolve_case_path  # noqa: E402
-from run_all import run_cases  # noqa: E402
+from run_all import java_args, load_env, run_cases  # noqa: E402
 
 GOOD = {"top_discord": {"start": 430, "end": 531}, "hotsax_top_position": 430}
 BAD = {"top_discord": {"start": 1800, "end": 1901}, "hotsax_top_position": 1800}
@@ -172,3 +172,49 @@ def test_case_path_missing_gives_a_clear_error(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(FileNotFoundError, match="case file not found: nope.json"):
         resolve_case_path("nope.json")
+
+
+# --- load_env and the Java command line ------------------------------------------------
+
+
+def test_load_env_resolves_a_default(tmp_path, monkeypatch):
+    path = tmp_path / "pins.env"
+    path.write_text(
+        "# comment\nREF=abc123\nSAXPY_DIR=${SAXPY_DIR:-}\nR_DIR=${R_DIR:-/opt/r}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("SAXPY_DIR", raising=False)
+    monkeypatch.delenv("R_DIR", raising=False)
+    assert load_env(path) == {"REF": "abc123", "SAXPY_DIR": "", "R_DIR": "/opt/r"}
+
+
+def test_load_env_prefers_the_exported_value(tmp_path, monkeypatch):
+    path = tmp_path / "pins.env"
+    path.write_text("R_DIR=${R_DIR:-/opt/r}\n", encoding="utf-8")
+    monkeypatch.setenv("R_DIR", "/home/me/jmotif-R")
+    assert load_env(path) == {"R_DIR": "/home/me/jmotif-R"}
+
+
+def test_load_env_of_a_missing_file_is_empty(tmp_path):
+    assert load_env(tmp_path / "absent.env") == {}
+
+
+@pytest.mark.parametrize("operation", ["discord_bruteforce", "discord_hotsax"])
+def test_java_discord_args_pass_the_threshold(operation, monkeypatch):
+    monkeypatch.setenv("JMOTIF_JAVA_CLASSPATH", "cp")
+    case = {
+        "operation": operation,
+        "series": "datasets/ecg0606_1.csv",
+        "params": {
+            "window": 100,
+            "paa": 4,
+            "alphabet": 4,
+            "num_discords": 2,
+            "threshold": 0.01,
+            "nr_strategy": "NONE",
+        },
+    }
+    args = java_args(case, ROOT)
+    i = args.index("--threshold")
+    assert args[i + 1] == "0.01"
+    assert args[args.index("--num-discords") + 1] == "2"
