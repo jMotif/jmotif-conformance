@@ -8,10 +8,10 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
-- **Cases for the maintainer's rulings of 2026-12-05**, run against the rulings PRs
-  jMotif/SAX#52, seninp/saxpy#39 and jMotif/jmotif-R#64. Every new case fails on the
-  three libraries' masters, except the control `sax_via_window_nan_runs_imputed`, and passes on
-  the PR heads except where an xfail entry says why.
+- **Cases for the maintainer's rulings of 2026-12-05**, run against the merges of the
+  rulings PRs jMotif/SAX#52, seninp/saxpy#39 and jMotif/jmotif-R#64. Every new case fails on
+  the three libraries' masters before those merges, except the control
+  `sax_via_window_nan_runs_imputed`, and passes after them except where an xfail entry says why.
   - *NaN imputation (ruling 1).* A new operation, `interpolate_nan`, calls
     `TSProcessor.interpolateNaN`, `saxpy.interpolate_nan` and `jmotif::interpolate_nan`.
     The drivers print every value's 64-bit pattern, and the harness compares the patterns
@@ -43,9 +43,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `top_discord` fail. 222 harness unit tests, up from 171.
 
 ### Changed
-- **Pins:** jmotif-sax, saxpy and jmotif-R move to the heads of the rulings PRs (dd60949,
-  62c099a, 32da4ee). These commits are not releases, and each pin moves to its merge commit
-  when its PR lands. The move also picks up fixes already merged on the saxpy and jmotif-R
+- **Pins:** jmotif-sax, saxpy and jmotif-R move to the merge commits of the rulings PRs on
+  master (d7e6f44, 47ab5c7, 4f3c219). These commits are not releases. The move also picks up
+  fixes already merged on the saxpy and jmotif-R
   masters. `rra_rw300_seed152_exact_tail` and `sax_via_window_flat` now pass in all three
   languages, so their xfail entries are gone. On `rra_ecg_top_region_w150`, Python and R
   report `[2042, 2199)` instead of `[1283, 1458)`, and consensus passes. The threshold-zero
