@@ -12,8 +12,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `"expect": {"raises": {"message_contains": "<text>"}}` passes only when the call is
   rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`, R with an
   error, each with a message that contains the text (case ignored). The drivers report
-  that error as `{"raised": {"type", "message"}}`; a result, or any other exception, fails
-  the check. Before, the harness had no way to expect an error, and the schema rejected
+  that error as `{"raised": {"type", "message"}}`, and the harness checks the type for
+  Java and Python; a result, or any other exception, fails the check. Before, the harness had no way to expect an error, and the schema rejected
   every threshold ≤ 0; such a threshold is now allowed only in a case that expects
   `raises`.
 - **Threshold > 0 cases** (maintainer's rule of 2026-12-05).
@@ -25,8 +25,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `'idx' is out of range [1, 26]`; at −1 jmotif-sax and saxpy return words (saxpy compares
   the variance with the threshold squared, so −1 acts as 1) and jmotif-R raises the same
   index error. The first two cases are therefore expected failures in all three languages
-  until the jmotif-sax, saxpy and jmotif-R threshold PRs (2026-12-05) reach releases the
-  pins name.
+  until jMotif/SAX#46, seninp/saxpy#33 and jMotif/jmotif-R#57 reach releases the pins
+  name.
 - **Expected failures.** A case may carry
   `"xfail": {"reason": ..., "findings": [...], "checks": [...]}`, where `checks` lists the
   languages or `consensus` expected to fail. A listed check that fails prints `XFAIL` and

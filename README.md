@@ -124,8 +124,9 @@ parameters on CBF and Gun_Point.
 A case whose `expect` is `{"raises": {"message_contains": "threshold"}}` passes only when
 the call is rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`,
 R with an error, each with a message that contains the given text (case ignored). The
-drivers report that error as `{"raised": {"type": ..., "message": ...}}`. A result fails
-the check, and so does any other exception, which still crashes the driver. R has no
+drivers report that error as `{"raised": {"type": ..., "message": ...}}`, and the harness
+requires the type `java.lang.IllegalArgumentException` for Java and `ValueError` for
+Python. A result fails the check, and so does any other exception or type. R has no
 separate invalid-argument error, so for R only the message test tells a rejected argument
 from another failure. `raises` cannot be combined with other checks, and only a
 case that expects `raises` may set a threshold ≤ 0.
@@ -191,7 +192,7 @@ out of the xfail entry (see the comment in `scripts/pin_versions.env`).
 | `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7 | R, Python and consensus: GrammarViz and the Java driver report the uncovered tail `[262, 300)`, which holds the exact discord at 267; R reports `[99, 131)` and Python `[0, 16)`. The case checks overlap, not the exact span: under first-occurrence ties (GI-24) saxpy#30 and jmotif-R give `[268, 300)`, and GrammarViz reaches `[262, 300)` only through jmotif-gi's hash-order tie (issue jMotif/GI#33). The span is pinned once GI PR jMotif/GI#35 reaches a GrammarViz release that the pins name; with GI#35 the Java span becomes `[268, 300)` here and `[2042, 2199)` on `rra_ecg_top_region_w150` |
 | `sax_via_window_flat` | PY-26, CONF-25 | Python, R and consensus. Below the z-normalization threshold a window becomes zeros (the maintainer's rule, which jmotif-sax follows), so all 13 words are pinned. saxpy gives `bcc` at windows 6 and 12; jmotif-R gives `ddd` at windows 0 and 12 |
 | `rra_ecg_top_region_w150` | CONF-33 | Java, R, Python and consensus (see the RRA section) |
-| `sax_via_window_threshold_zero`, `sax_via_window_threshold_negative` | ZNORM-THRESHOLD | Java, R and Python. The threshold must be > 0 (the maintainer's rule of 2026-12-05); no pinned release rejects 0 or −1: each returns words or fails later with an unrelated error (see each case's reason). Fixed by the jmotif-sax, saxpy and jmotif-R threshold PRs (2026-12-05) |
+| `sax_via_window_threshold_zero`, `sax_via_window_threshold_negative` | ZNORM-THRESHOLD | Java, R and Python. The threshold must be > 0 (the maintainer's rule of 2026-12-05); no pinned release rejects 0 or −1: each returns words or fails later with an unrelated error (see each case's reason). Fixed by jMotif/SAX#46, seninp/saxpy#33 and jMotif/jmotif-R#57 |
 
 ## Conventions
 

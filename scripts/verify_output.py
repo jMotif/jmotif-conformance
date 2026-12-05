@@ -59,6 +59,10 @@ _ITEM_KEYS = {
 # from this set once its library exposes right-hand sides.
 RULE_NAMES_AS_RHS = {"python", "r"}
 
+# The error type expect.raises requires per implementation. R has no invalid-argument
+# class, so any R error type is accepted and the message check is the guard there.
+RAISES_TYPES = {"java": "java.lang.IllegalArgumentException", "python": "ValueError"}
+
 
 def _close(actual: float, expected: float, tol: float) -> bool:
     return math.isclose(actual, expected, rel_tol=0.0, abs_tol=tol)
@@ -204,7 +208,8 @@ def verify(
 
     # A driver reports the language's invalid-argument error (Java
     # IllegalArgumentException, Python ValueError, R error) as {"raised": {"type",
-    # "message"}}; any other exception crashes the driver and fails the check.
+    # "message"}}; any other exception should crash the driver. The type is checked
+    # here too, so a driver that catches more than it should still fails.
     raised = actual.get("raised")
     if raised is not None:
         kind, message = raised.get("type"), str(raised.get("message", ""))
@@ -212,6 +217,8 @@ def verify(
         want = expect["raises"]["message_contains"]
         if raised is None:
             return [f"expected an invalid-argument error mentioning {want!r}; got a result"]
+        if impl in RAISES_TYPES and kind != RAISES_TYPES[impl]:
+            return [f"{kind}: {message!r} is not {RAISES_TYPES[impl]}"]
         if want.lower() not in message.lower():
             return [f"{kind}: {message!r} does not mention {want!r}"]
         return []

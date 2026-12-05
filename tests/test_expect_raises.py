@@ -76,8 +76,34 @@ def test_rejection_passes(impl):
 
 
 def test_message_match_ignores_case():
-    out = {"raised": {"type": "IllegalArgumentException", "message": "Bad normalizationThreshold"}}
+    out = {
+        "raised": {
+            "type": "java.lang.IllegalArgumentException",
+            "message": "Bad normalizationThreshold",
+        }
+    }
     assert verify(out, _case(), impl="java") == []
+
+
+@pytest.mark.parametrize(
+    ("impl", "kind"),
+    [
+        ("java", "java.lang.IllegalStateException"),
+        ("java", "java.lang.NumberFormatException"),
+        ("python", "TypeError"),
+        ("python", "ZeroDivisionError"),
+    ],
+)
+def test_the_wrong_error_type_fails(impl, kind):
+    """A driver that catches more than the invalid-argument error must not pass."""
+    out = {"raised": dict(REJECTED[impl]["raised"], type=kind)}
+    errors = verify(out, _case(), impl=impl)
+    assert errors and "is not" in errors[0]
+
+
+def test_any_r_error_type_with_the_message_passes():
+    out = {"raised": {"type": "simpleError", "message": "n_threshold must be > 0, got 0"}}
+    assert verify(out, _case(), impl="r") == []
 
 
 def test_a_result_instead_of_an_error_fails():
@@ -175,6 +201,28 @@ def test_schema_rejects_threshold_le_0_without_raises(threshold):
 def test_schema_rejects_raises_with_other_checks():
     case = _case(expect={"raises": {"message_contains": "threshold"}, "sax_window_count": 13})
     assert _schema_errors(case)
+
+
+# --- export_goldens.py leaves error cases alone -------------------------------------
+
+
+def test_export_goldens_skips_a_raises_case(tmp_path, monkeypatch, capsys):
+    import export_goldens
+
+    (tmp_path / "cases").mkdir()
+    case = _case(id="sax_via_window_threshold_zero")  # no xfail entry
+    path = tmp_path / "cases" / "sax_via_window_threshold_zero.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    before = path.read_text(encoding="utf-8")
+
+    def must_not_run(case):
+        raise AssertionError("export_goldens ran a raises case")
+
+    monkeypatch.setattr(export_goldens, "repo_root", lambda: tmp_path)
+    monkeypatch.setattr(export_goldens, "run_case", must_not_run)
+    assert export_goldens.main() == 0
+    assert "skipped sax_via_window_threshold_zero.json (expects an error)" in capsys.readouterr().out
+    assert path.read_text(encoding="utf-8") == before
 
 
 # --- the Python driver reports ValueError and nothing else ----------------------------
