@@ -415,10 +415,11 @@ def test_a_missing_discord_fails():
 def test_the_default_distance_tolerance_is_1e_6():
     case = _discord_case()
     del case["expect"]["tolerance"]
+    # 5.6e-7 away passes, 1.24e-6 away fails, so the default is between the two.
     assert verify(_discords((430, 5.3299432), (318, 4.337771594781804)), case) == []
-    errors = verify(_discords((430, 5.330944), (318, 4.337771594781804)), case)
+    errors = verify(_discords((430, 5.329945), (318, 4.337771594781804)), case)
     assert len(errors) == 1
-    assert errors[0].startswith("discord[0] distance 5.330944")
+    assert errors[0].startswith("discord[0] distance 5.329945")
 
 
 def test_a_case_tolerance_replaces_the_default():

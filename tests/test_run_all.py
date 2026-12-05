@@ -214,46 +214,76 @@ _PARAMS = {
     "nr_strategy": "EXACT",
     "seed": 7,
 }
-_SERIES = ["--series", "datasets/x.csv", "--slice-start", "10", "--slice-end", "900"]
-_SAX = ["--window", "100", "--paa", "4", "--alphabet", "5"]
+_LOG_OFF = "-Dorg.slf4j.simpleLogger.defaultLogLevel=off"
+_SERIES = {"--series": "datasets/x.csv", "--slice-start": "10", "--slice-end": "900"}
+_SAX = {"--window": "100", "--paa": "4", "--alphabet": "5"}
+_RUNNER = ["java", _LOG_OFF, "-cp", "cp", "ConformanceRunner"]
 
 
-# Every argument each Java driver gets, per operation; a dropped or reordered option fails.
+def _options(args: list[str]) -> dict[str, str]:
+    """Option -> value; the drivers read options by name, so their order does not matter."""
+    assert len(args) % 2 == 0, args
+    names = args[0::2]
+    assert all(name.startswith("--") for name in names), args
+    assert len(set(names)) == len(names), f"repeated option in {args}"
+    return dict(zip(names, args[1::2], strict=True))
+
+
+# The command line for every operation the Java drivers run: the fixed prefix (java, JVM
+# flags, classpath, class, operation) in order, then every option with its value.
 @pytest.mark.parametrize(
-    "operation, expected",
+    "operation, prefix, options",
     [
         (
             "discord_bruteforce",
-            ["cp", "ConformanceRunner", "discord_bruteforce", "--repo-root", "/r", *_SERIES,
-             "--window", "100", "--num-discords", "2", "--threshold", "0.01"],
+            [*_RUNNER, "discord_bruteforce"],
+            {**_SERIES, "--window": "100", "--num-discords": "2", "--threshold": "0.01"},
         ),
         (
             "discord_hotsax",
-            ["cp", "ConformanceRunner", "discord_hotsax", "--repo-root", "/r", *_SERIES, *_SAX,
-             "--num-discords", "2", "--threshold", "0.01", "--nr-strategy", "EXACT"],
+            [*_RUNNER, "discord_hotsax"],
+            {**_SERIES, **_SAX, "--num-discords": "2", "--threshold": "0.01",
+             "--nr-strategy": "EXACT"},
         ),
         (
             "sax_via_window",
-            ["cp", "ConformanceRunner", "sax_via_window", "--repo-root", "/r", *_SERIES, *_SAX,
-             "--threshold", "0.01", "--nr-strategy", "EXACT"],
+            [*_RUNNER, "sax_via_window"],
+            {**_SERIES, **_SAX, "--threshold": "0.01", "--nr-strategy": "EXACT"},
         ),
         (
             "rra_discord",
-            ["rra-cp", "RRAConformanceRunner", "--repo-root", "/r", *_SERIES, *_SAX,
-             "--num-discords", "2", "--threshold", "0.01", "--nr-strategy", "EXACT",
-             "--seed", "7"],
+            ["java", _LOG_OFF, "-cp", "rra-cp", "RRAConformanceRunner"],
+            {**_SERIES, **_SAX, "--num-discords": "2", "--threshold": "0.01",
+             "--nr-strategy": "EXACT", "--seed": "7"},
         ),
+        (
+            "saxvsm_classify",
+            ["java", "-cp", "vsm-cp", "net.seninp.jmotif.SaxVSMConformanceRunner"],
+            {"--train": "datasets/train.txt", "--test": "datasets/test.txt", **_SAX,
+             "--threshold": "0.01", "--nr-strategy": "EXACT"},
+        ),
+        ("repair", [*_RUNNER, "repair"], {"--sax-string-file": "datasets/s.txt"}),
+        ("sequitur", [*_RUNNER, "sequitur"], {"--sax-string-file": "datasets/s.txt"}),
     ],
 )
-def test_java_args_pass_every_parameter(operation, expected, monkeypatch):
+def test_java_args_pass_every_parameter(operation, prefix, options, monkeypatch):
     monkeypatch.setenv("JMOTIF_JAVA_CLASSPATH", "cp")
     monkeypatch.setenv("JAVA_RRA_CLASSPATH", "rra-cp")
+    monkeypatch.setenv("JAVA_SAXVSM_CLASSPATH", "vsm-cp")
     case = {
         "operation": operation,
         "series": "datasets/x.csv",
         "slice": [10, 900],
+        "train": "datasets/train.txt",
+        "test": "datasets/test.txt",
+        "sax_string_file": "datasets/s.txt",
         "params": dict(_PARAMS),
     }
     args = java_args(case, Path("/r"))
-    assert args[:3] == ["java", "-Dorg.slf4j.simpleLogger.defaultLogLevel=off", "-cp"]
-    assert args[3:] == expected
+    assert args[: len(prefix)] == prefix
+    assert _options(args[len(prefix) :]) == {"--repo-root": "/r", **options}
+
+
+def test_options_reject_a_repeated_option():
+    with pytest.raises(AssertionError, match="repeated option"):
+        _options(["--window", "100", "--window", "100"])
