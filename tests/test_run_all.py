@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from case_lib import resolve_case_path  # noqa: E402
-from run_all import run_cases  # noqa: E402
+from run_all import java_args, load_env, run_cases  # noqa: E402
 
 GOOD = {"top_discord": {"start": 430, "end": 531}, "hotsax_top_position": 430}
 BAD = {"top_discord": {"start": 1800, "end": 1901}, "hotsax_top_position": 1800}
@@ -172,3 +172,118 @@ def test_case_path_missing_gives_a_clear_error(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(FileNotFoundError, match="case file not found: nope.json"):
         resolve_case_path("nope.json")
+
+
+# --- load_env and the Java command line ------------------------------------------------
+
+
+def test_load_env_resolves_a_default(tmp_path, monkeypatch):
+    path = tmp_path / "pins.env"
+    path.write_text(
+        "# comment\nREF=abc123\nSAXPY_DIR=${SAXPY_DIR:-}\nR_DIR=${R_DIR:-/opt/r}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("SAXPY_DIR", raising=False)
+    monkeypatch.delenv("R_DIR", raising=False)
+    assert load_env(path) == {"REF": "abc123", "SAXPY_DIR": "", "R_DIR": "/opt/r"}
+
+
+def test_load_env_prefers_the_exported_value(tmp_path, monkeypatch):
+    path = tmp_path / "pins.env"
+    path.write_text("R_DIR=${R_DIR:-/opt/r}\n", encoding="utf-8")
+    monkeypatch.setenv("R_DIR", "/home/me/jmotif-R")
+    assert load_env(path) == {"R_DIR": "/home/me/jmotif-R"}
+
+
+def test_load_env_of_a_missing_file_is_empty(tmp_path):
+    assert load_env(tmp_path / "absent.env") == {}
+
+
+def test_load_env_strips_quotes(tmp_path):
+    path = tmp_path / "pins.env"
+    path.write_text('REF="abc123"\nSAXPY_DIR = "/opt/saxpy" \n', encoding="utf-8")
+    assert load_env(path) == {"REF": "abc123", "SAXPY_DIR": "/opt/saxpy"}
+
+
+_PARAMS = {
+    "window": 100,
+    "paa": 4,
+    "alphabet": 5,
+    "num_discords": 2,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 7,
+}
+_LOG_OFF = "-Dorg.slf4j.simpleLogger.defaultLogLevel=off"
+_SERIES = {"--series": "datasets/x.csv", "--slice-start": "10", "--slice-end": "900"}
+_SAX = {"--window": "100", "--paa": "4", "--alphabet": "5"}
+_RUNNER = ["java", _LOG_OFF, "-cp", "cp", "ConformanceRunner"]
+
+
+def _options(args: list[str]) -> dict[str, str]:
+    """Option -> value; the drivers read options by name, so their order does not matter."""
+    assert len(args) % 2 == 0, args
+    names = args[0::2]
+    assert all(name.startswith("--") for name in names), args
+    assert len(set(names)) == len(names), f"repeated option in {args}"
+    return dict(zip(names, args[1::2], strict=True))
+
+
+# The command line for every operation the Java drivers run: the fixed prefix (java, JVM
+# flags, classpath, class, operation) in order, then every option with its value.
+@pytest.mark.parametrize(
+    "operation, prefix, options",
+    [
+        (
+            "discord_bruteforce",
+            [*_RUNNER, "discord_bruteforce"],
+            {**_SERIES, "--window": "100", "--num-discords": "2", "--threshold": "0.01"},
+        ),
+        (
+            "discord_hotsax",
+            [*_RUNNER, "discord_hotsax"],
+            {**_SERIES, **_SAX, "--num-discords": "2", "--threshold": "0.01",
+             "--nr-strategy": "EXACT"},
+        ),
+        (
+            "sax_via_window",
+            [*_RUNNER, "sax_via_window"],
+            {**_SERIES, **_SAX, "--threshold": "0.01", "--nr-strategy": "EXACT"},
+        ),
+        (
+            "rra_discord",
+            ["java", _LOG_OFF, "-cp", "rra-cp", "RRAConformanceRunner"],
+            {**_SERIES, **_SAX, "--num-discords": "2", "--threshold": "0.01",
+             "--nr-strategy": "EXACT", "--seed": "7"},
+        ),
+        (
+            "saxvsm_classify",
+            ["java", "-cp", "vsm-cp", "net.seninp.jmotif.SaxVSMConformanceRunner"],
+            {"--train": "datasets/train.txt", "--test": "datasets/test.txt", **_SAX,
+             "--threshold": "0.01", "--nr-strategy": "EXACT"},
+        ),
+        ("repair", [*_RUNNER, "repair"], {"--sax-string-file": "datasets/s.txt"}),
+        ("sequitur", [*_RUNNER, "sequitur"], {"--sax-string-file": "datasets/s.txt"}),
+    ],
+)
+def test_java_args_pass_every_parameter(operation, prefix, options, monkeypatch):
+    monkeypatch.setenv("JMOTIF_JAVA_CLASSPATH", "cp")
+    monkeypatch.setenv("JAVA_RRA_CLASSPATH", "rra-cp")
+    monkeypatch.setenv("JAVA_SAXVSM_CLASSPATH", "vsm-cp")
+    case = {
+        "operation": operation,
+        "series": "datasets/x.csv",
+        "slice": [10, 900],
+        "train": "datasets/train.txt",
+        "test": "datasets/test.txt",
+        "sax_string_file": "datasets/s.txt",
+        "params": dict(_PARAMS),
+    }
+    args = java_args(case, Path("/r"))
+    assert args[: len(prefix)] == prefix
+    assert _options(args[len(prefix) :]) == {"--repo-root": "/r", **options}
+
+
+def test_options_reject_a_repeated_option():
+    with pytest.raises(AssertionError, match="repeated option"):
+        _options(["--window", "100", "--window", "100"])

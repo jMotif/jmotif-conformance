@@ -255,7 +255,7 @@ def test_export_goldens_skips_a_raises_case(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr(export_goldens, "repo_root", lambda: tmp_path)
     monkeypatch.setattr(export_goldens, "run_case", must_not_run)
-    assert export_goldens.main() == 0
+    assert export_goldens.main([]) == 0
     assert "skipped sax_via_window_threshold_zero.json (expects an error)" in capsys.readouterr().out
     assert path.read_text(encoding="utf-8") == before
 

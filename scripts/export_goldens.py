@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Regenerate expect blocks in case JSON files from saxpy."""
+"""Regenerate expect blocks in case JSON files from saxpy.
+
+With --check, write nothing and exit 1 if any golden would change.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -21,7 +26,32 @@ from run_case import run_case  # noqa: E402
 SAXPY_GOLDENS = {"discord_bruteforce", "discord_hotsax", "sax_via_window"}
 
 
-def main() -> int:
+def saxpy_version() -> str:
+    """The installed saxpy's version, and its commit when it is a git checkout."""
+    import saxpy
+
+    label = f"saxpy {saxpy.__version__}"
+    try:
+        commit = subprocess.run(
+            ["git", "-C", str(Path(saxpy.__file__).parent), "rev-parse", "--short=7", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return label
+    return f"{label} ({commit})"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="write nothing; exit 1 if any golden would change",
+    )
+    args = parser.parse_args(argv)
+    stale: list[str] = []
     case_paths = [
         p for p in sorted((repo_root() / "cases").glob("*.json"))
         if not p.name.startswith("bench_")
@@ -50,9 +80,16 @@ def main() -> int:
         if json.dumps(case["expect"], sort_keys=True) == before:
             print(f"unchanged {case_path.name}")
             continue
-        case["generated_by"] = "saxpy export_goldens.py"
+        if args.check:
+            stale.append(case_path.name)
+            print(f"would update {case_path.name}")
+            continue
+        case["generated_by"] = f"{saxpy_version()}, export_goldens.py"
         case_path.write_text(json.dumps(case, indent=2) + "\n", encoding="utf-8")
         print(f"updated {case_path.name}")
+    if stale:
+        print(f"{len(stale)} golden file(s) would change: {', '.join(stale)}", file=sys.stderr)
+        return 1
     return 0
 
 

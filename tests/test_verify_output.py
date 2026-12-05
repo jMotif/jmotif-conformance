@@ -368,3 +368,64 @@ def test_sax_consensus_missing_output_fails():
     results = {"java": _windows("cca bbb bbb abc acc"), "r": {}, "python": _windows("cca")}
     errs = verify_consensus(results, _sax_case(), ["java", "r", "python"])
     assert any("missing sax_windows" in e and "'r'" in e for e in errs), errs
+
+
+# --- discord checks -------------------------------------------------------------------
+
+
+def _discord_case() -> dict:
+    return {
+        "operation": "discord_bruteforce",
+        "expect": {
+            "discords": [
+                {"position": 430, "nn_distance": 5.329943760961585},
+                {"position": 318, "nn_distance": 4.337771594781804},
+            ],
+            "tolerance": {"nn_distance": 1e-6},
+        },
+    }
+
+
+def _discords(*pairs: tuple[int, float]) -> dict:
+    return {"discords": [{"position": p, "nn_distance": d} for p, d in pairs]}
+
+
+def test_discords_that_match_pass():
+    actual = _discords((430, 5.3299432), (318, 4.337771594781804))  # within 1e-6
+    assert verify(actual, _discord_case()) == []
+
+
+def test_a_discord_at_another_position_fails():
+    actual = _discords((430, 5.329943760961585), (319, 4.337771594781804))
+    assert verify(actual, _discord_case()) == ["discord[1] position 319 != 318"]
+
+
+def test_a_discord_distance_outside_the_tolerance_fails():
+    actual = _discords((430, 5.329946), (318, 4.337771594781804))
+    errors = verify(actual, _discord_case())
+    assert len(errors) == 1
+    assert errors[0].startswith("discord[0] distance 5.329946 != 5.329943760961585")
+
+
+def test_a_missing_discord_fails():
+    actual = _discords((430, 5.329943760961585))
+    assert verify(actual, _discord_case()) == ["discord count 1 != 2"]
+
+
+def test_the_default_distance_tolerance_is_1e_6():
+    case = _discord_case()
+    del case["expect"]["tolerance"]
+    # 5.6e-7 away passes, 1.24e-6 away fails, so the default is between the two.
+    assert verify(_discords((430, 5.3299432), (318, 4.337771594781804)), case) == []
+    errors = verify(_discords((430, 5.329945), (318, 4.337771594781804)), case)
+    assert len(errors) == 1
+    assert errors[0].startswith("discord[0] distance 5.329945")
+
+
+def test_a_case_tolerance_replaces_the_default():
+    case = _discord_case()
+    case["expect"]["tolerance"] = {"nn_distance": 1e-3}
+    assert verify(_discords((430, 5.3302), (318, 4.337771594781804)), case) == []
+    errors = verify(_discords((430, 5.3312), (318, 4.337771594781804)), case)
+    assert len(errors) == 1
+    assert errors[0].endswith("(tol=0.001)")
