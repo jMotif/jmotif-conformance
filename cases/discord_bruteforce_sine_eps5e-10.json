@@ -23,5 +23,5 @@
     "python"
   ],
   "description": "Ruling 2. sin(2*pi*k/50), k = 0..599, window 50, with x[300] increased by 5e-10: the best candidate's NN distance is 7e-10, below 1e-9, so no discord is reported. A tolerance below 7e-10 reports one. See discord_bruteforce_sine_eps2e-9.",
-  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+  "generated_by": "saxpy 47ab5c7 (the 2026-12-05 pin), export_goldens.py; the same at saxpy 2.2.0 (export_goldens.py --check)"
 }

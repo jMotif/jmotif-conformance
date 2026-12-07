@@ -35,5 +35,5 @@
     "python"
   ],
   "description": "Ruling 1 at the discord entry point: the first 800 points of ecg0606 with NaN at 0-2 (leading), 150-153, 445-449 (inside the top discord's window), 600-604 and 797-799 (trailing). The result must equal that on the imputed series (discord_hotsax_nan_runs_imputed; tests/test_rulings_checks.py checks the two pins match).",
-  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+  "generated_by": "saxpy 47ab5c7 (the 2026-12-05 pin), export_goldens.py; the same at saxpy 2.2.0 (export_goldens.py --check)"
 }

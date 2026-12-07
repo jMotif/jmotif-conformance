@@ -16,5 +16,5 @@
     "tolerance": {"nn_distance": 1e-6}
   },
   "aligned": ["java", "r", "python"],
-  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+  "generated_by": "saxpy 47ab5c7 (the 2026-12-05 pin), export_goldens.py; the same at saxpy 2.2.0 (export_goldens.py --check)"
 }

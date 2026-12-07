@@ -253,6 +253,22 @@ def _brief(value: Any, limit: int = 200) -> str:
     return text if len(text) <= limit else text[:limit] + "..."
 
 
+def _malformed_spans(spans: list[Any]) -> str | None:
+    """The first rra_discords item that is not {"start": int, "end": int}, as an error.
+
+    A broken driver can print other shapes; the checks report them instead of raising,
+    which would stop the whole run.
+    """
+    for i, span in enumerate(spans):
+        ok = isinstance(span, dict) and all(
+            isinstance(span.get(k), int) and not isinstance(span.get(k), bool)
+            for k in ("start", "end")
+        )
+        if not ok:
+            return f"malformed rra_discords item {i}: {span!r}"
+    return None
+
+
 def verify(
     actual: Any,
     case: dict[str, Any],
@@ -401,6 +417,8 @@ def verify(
         spans = actual.get("rra_discords")
         if not isinstance(spans, list):
             errors.append("missing rra_discords in output")
+        elif _malformed_spans(spans):
+            errors.append(_malformed_spans(spans))
         elif len(spans) != expect["rra_discord_count"]:
             shown = ", ".join(f"[{s['start']}, {s['end']})" for s in spans[:5])
             errors.append(
@@ -412,6 +430,8 @@ def verify(
         spans = actual.get("rra_discords")
         if not isinstance(spans, list):
             errors.append("missing rra_discords in output")
+        elif _malformed_spans(spans):
+            errors.append(_malformed_spans(spans))
         elif not spans:
             # every discord in the region, and at least one: no discord is not a pass
             errors.append(

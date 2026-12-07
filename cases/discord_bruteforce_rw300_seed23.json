@@ -32,5 +32,5 @@
     "python"
   ],
   "description": "Last-window edge case: the last window is the top discord's true nearest neighbour. Series: numpy default_rng(23).standard_normal(300).cumsum(); last window starts at 270.",
-  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+  "generated_by": "saxpy 47ab5c7 (the 2026-12-05 pin), export_goldens.py; the same at saxpy 2.2.0 (export_goldens.py --check)"
 }

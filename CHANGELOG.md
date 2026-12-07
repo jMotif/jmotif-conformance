@@ -10,7 +10,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ### Added
 - **Cases for the maintainer's rulings of 2026-12-05**, run against the merges of the
   rulings PRs jMotif/SAX#52, seninp/saxpy#39, jMotif/jmotif-R#64 and
-  GrammarViz2/grammarviz2_src#95. Every new case passes at those merges. Every new case
+  GrammarViz2/grammarviz2_src#95. Every new case passes at those merges; at the release pins four
+  of them follow later rulings (see Changed). Every new case
   fails on the masters before them, except the four controls (`*_imputed`).
   - *NaN imputation (ruling 1).* A new operation, `interpolate_nan`, calls
     `TSProcessor.interpolateNaN`, `saxpy.interpolate_nan` and `jmotif::interpolate_nan`.
@@ -59,7 +60,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `sax_via_window_threshold_zero` and `sax_via_window_threshold_negative` expect each
   language to reject a z-normalization threshold of 0 and of −1 on `flat_window_18.csv`;
   `sax_via_window_threshold_small` expects the same input at 0.01 to give all 13 windows.
-  No pinned release rejects the threshold. At 0 jmotif-sax 2.0.3 returns words, saxpy
+  No release pinned then rejected the threshold; jmotif-sax 2.1.0, saxpy 2.2.0 and jmotif-R
+  1.4.0 do, and the cases pass. At 0 jmotif-sax 2.0.3 returns words, saxpy
   2.1.0 raises `ZeroDivisionError` and jmotif-R 1.3.3 raises
   `'idx' is out of range [1, 26]`; at −1 jmotif-sax and saxpy return words (saxpy compares
   the variance with the threshold squared, so −1 acts as 1) and jmotif-R raises the same
@@ -100,7 +102,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 
 ### Changed
 - **Pins move to the releases of 2026-12-07:** jmotif-sax 2.1.0, jmotif-gi 2.2.0, GrammarViz
-  3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0 (SAX-VSM stays at 2.1.2). No golden changes
+  3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0; SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31,
+  jmotif-sax 2.1.0, unreleased). No golden changes
   (`export_goldens.py --check`). Four cases follow later rulings in all three languages:
   `interpolate_nan_after_inf` and `_before_inf` expect the ruling-32 error for an infinite value,
   `rra_sine_repeat` expects no discord and `rra_sine_bump` two, both overlapping the bump, with

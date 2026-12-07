@@ -31,5 +31,5 @@
     "python"
   ],
   "description": "Ruling 2 pins the tolerance at 1e-9. sin(2*pi*k/50), k = 0..599, window 50, with x[300] increased by 2e-9: the windows that hold k = 300 are a discord with NN distance 2.8e-9, above 1e-9, so one discord is reported, at 264; the search stops at the next candidate. A tolerance of 2.8e-9 or more reports none. With discord_hotsax_sine_eps5e-10 (NN distance 7e-10, no discord) the case fixes the constant between 7e-10 and 2.8e-9.",
-  "generated_by": "saxpy 47ab5c7 (the pin; unreleased), export_goldens.py"
+  "generated_by": "saxpy 47ab5c7 (the 2026-12-05 pin), export_goldens.py; the same at saxpy 2.2.0 (export_goldens.py --check)"
 }

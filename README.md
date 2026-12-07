@@ -7,8 +7,9 @@ Shared golden tests for the jMotif SAX stack in **Java**, **R**, and **Python**.
 implementation runs the same JSON case definitions and is checked against the committed
 expected outputs; [saxpy](https://github.com/seninp/saxpy) generates those expectations.
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. Every project is pinned to its release of 2026-12-07: jmotif-sax 2.1.0,
-jmotif-gi 2.2.0, GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0; SAX-VSM stays at 2.1.2.
+reproducible. jmotif-sax, jmotif-gi, GrammarViz, jmotif-R and saxpy are pinned to their releases
+of 2026-12-07 (2.1.0, 2.2.0, 3.1.0, 1.4.0 and 2.2.0). SAX-VSM is pinned to master 9a7a577
+(jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released yet.
 Released under GPL-2.0.
 
 **Tests:** Java ([SAX](https://github.com/jMotif/SAX), [GI](https://github.com/jMotif/GI), [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src)) · R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/))
@@ -211,7 +212,7 @@ Each language's HOT-SAX anchor must be the exact discord, 430 at both windows.
 The thresholds are conservative: on the pinned stack every observed share is at least
 0.98, so a 0.5 floor leaves margin for the documented one-sample RePair shift and still
 fails a divergent region. At window 150 all three languages miss the anomaly region
-`[400, 560)`: Java reports `[2042, 2198)`, Python and R `[2042, 2199)`. The case
+`[400, 560)`: all three report `[2042, 2199)` (Java gave `[2042, 2198)` before jmotif-gi 2.2.0). The case
 `rra_ecg_top_region_w150` records this as an expected failure.
 
 An RRA driver reports every discord it found (`rra_discords`) and no `top_discord` when it
@@ -276,14 +277,21 @@ Further rules, decided by the maintainer on 2026-12-04 and 2026-12-05:
 - a window whose standard deviation is below the threshold z-normalizes to **zeros**
   (`sax_via_window_flat`)
 - RePair substitutes left to right and breaks ties between equally frequent digrams by
-  **first occurrence**; saxpy and jmotif-R do, jmotif-gi at its pin does not (GI-24, issue
-  jMotif/GI#33; see `rra_rw300_seed152_exact_tail`)
+  **first occurrence**; saxpy, jmotif-R and jmotif-gi 2.2.0 do (GI-24, issue jMotif/GI#33, fixed
+  by GI#35; see `rra_rw300_seed152_exact_tail`)
 - the z-normalization threshold must be **finite and > 0**; 0, a negative value, NaN or
   +Infinity is an invalid argument (`sax_via_window_threshold_*`, `discord_*_threshold_*`)
 - NaN is **imputed** by linear interpolation before any other work (`interpolate_nan_*`,
   `*_nan_runs`)
 - a best discord with nearest-neighbour distance below **1e-9** is not reported
   (`discord_*_sine_*`, `rra_sine_*`)
+
+Later rulings that the releases of 2026-12-07 carry:
+
+- an **infinite** value is an error, checked before any NaN is filled (ruling 32;
+  `interpolate_nan_after_inf`, `interpolate_nan_before_inf`)
+- RRA reports a grammar-rule interval only if an interval of **its length** starts outside
+  its exclusion zone (rulings 36 and 47; `rra_sine_repeat`, `rra_sine_bump`)
 
 ## Regenerating goldens
 

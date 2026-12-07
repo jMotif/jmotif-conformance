@@ -429,3 +429,18 @@ def test_a_case_tolerance_replaces_the_default():
     errors = verify(_discords((430, 5.3312), (318, 4.337771594781804)), case)
     assert len(errors) == 1
     assert errors[0].endswith("(tol=0.001)")
+
+
+def test_verify_malformed_rra_discords_fail_instead_of_raising():
+    # a broken driver's spans: a list instead of a dict, a wrong key, a string, a bool
+    for bad in ([[302, 353]], [{"begin": 302, "end": 353}], [{"start": "302", "end": 353}],
+                [{"start": True, "end": 353}]):
+        for expect in ({"rra_discord_count": 1}, {"rra_discords_in_region": {"start": 300, "end": 311}}):
+            case = {"params": {"window": 50}, "aligned": ["java"], "expect": expect}
+            errs = verify({"rra_discords": bad}, case)
+            assert any("malformed rra_discords item 0" in e for e in errs), (bad, expect, errs)
+    # a well-formed span still passes
+    ok = {"rra_discords": [{"start": 302, "end": 353}]}
+    case = {"params": {"window": 50}, "aligned": ["java"],
+            "expect": {"rra_discord_count": 1, "rra_discords_in_region": {"start": 300, "end": 311}}}
+    assert verify(ok, case) == []

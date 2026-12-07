@@ -30,5 +30,5 @@
     "python"
   ],
   "description": "Ruling 1 in RRA: datasets/ecg0606_800_nan.csv (see discord_bruteforce_nan_runs). The result must equal that on the imputed series (rra_nan_runs_imputed). All three languages report one discord, [283, 386), and HOT-SAX 430; on these 800 points RRA's top span is not the HOT-SAX discord, so the case pins the span rather than the anomaly region.",
-  "generated_by": "saxpy 47ab5c7 and jmotif-R 4f3c219 (the pins; unreleased), identical spans"
+  "generated_by": "saxpy 47ab5c7 and jmotif-R 4f3c219 (the 2026-12-05 pins), identical spans; they pass at saxpy 2.2.0 and jmotif-R 1.4.0"
 }
