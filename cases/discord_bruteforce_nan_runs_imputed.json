@@ -1,0 +1,36 @@
+{
+  "id": "discord_bruteforce_nan_runs_imputed",
+  "series": "datasets/ecg0606_800_nan_imputed.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 100,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 430,
+        "nn_distance": 5.325821680395738
+      },
+      {
+        "position": 318,
+        "nn_distance": 4.337771594781804
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "datasets/ecg0606_800_nan.csv with every NaN imputed by ruling 1, values written with 17 significant digits; the control for discord_bruteforce_nan_runs.",
+  "generated_by": "saxpy 47ab5c7 (the 2026-12-05 pin), export_goldens.py; the same at saxpy 2.2.0 (export_goldens.py --check)"
+}

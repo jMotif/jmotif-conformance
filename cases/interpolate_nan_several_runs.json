@@ -1,0 +1,46 @@
+{
+  "id": "interpolate_nan_several_runs",
+  "operation": "interpolate_nan",
+  "values": [
+    "NaN",
+    "0.5",
+    "NaN",
+    "2.0",
+    "3.1",
+    "NaN",
+    "NaN",
+    "NaN",
+    "-1.2",
+    "7.0",
+    "NaN",
+    "0.3",
+    "NaN",
+    "NaN"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "0.5",
+      "0.5",
+      "1.25",
+      "2.0",
+      "3.1",
+      "2.0250000000000004",
+      "0.9500000000000002",
+      "-0.12499999999999956",
+      "-1.2",
+      "7.0",
+      "3.65",
+      "0.3",
+      "0.3",
+      "0.3"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "A leading run, three interior runs of length 1, 3 and 1, and a trailing run in one series. Ruling 1 of 2026-12-05; compared bit for bit, with TSProcessor.interpolateNaN, saxpy.interpolate_nan and jmotif::interpolate_nan."
+}

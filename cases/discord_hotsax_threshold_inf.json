@@ -1,0 +1,28 @@
+{
+  "id": "discord_hotsax_threshold_inf",
+  "series": "datasets/sine_600_p50_bump.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_hotsax",
+  "params": {
+    "window": 50,
+    "paa": 5,
+    "alphabet": 4,
+    "num_discords": 3,
+    "threshold": "Infinity",
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "raises": {
+      "message_contains": "finite and > 0"
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Rulings 10 and 19 at the discord entry points: HOT-SAX rejects a threshold of Infinity with the message \"... must be finite and > 0, got X\", as sax_via_window does."
+}

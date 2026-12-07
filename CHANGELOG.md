@@ -8,6 +8,46 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Cases for the maintainer's rulings of 2026-12-05**, run against the merges of the
+  rulings PRs jMotif/SAX#52, seninp/saxpy#39, jMotif/jmotif-R#64 and
+  GrammarViz2/grammarviz2_src#95. Every new case passes at those merges; at the release pins four
+  of them follow later rulings (see Changed). Every new case
+  fails on the masters before them, except the four controls (`*_imputed`).
+  - *NaN imputation (ruling 1).* A new operation, `interpolate_nan`, calls
+    `TSProcessor.interpolateNaN`, `saxpy.interpolate_nan` and `jmotif::interpolate_nan`.
+    The drivers print every value's 64-bit pattern, and the harness compares the patterns
+    with the case and across the languages, bit for bit. Nine cases: an interior run, two
+    vectors whose last bits depend on the evaluation order (`{1.36, NaN×4, -3.7}` and
+    `{16.64, NaN, NaN, -1.04}`), leading and trailing runs, a single valid value, several
+    runs in one series, a NaN after and before +Infinity, and a series of NaN only (an
+    error). At the release pins the two +Infinity cases are errors too (ruling 32): `{+Infinity,
+    NaN, 3}` raises `series must be finite, got Inf at index 0` in all three (R: index 1). `sax_via_window_nan_runs` checks that SAX on a
+    series with NaN gives the words of the imputed series (`sax_via_window_nan_runs_imputed`).
+    `discord_bruteforce_nan_runs`, `discord_hotsax_nan_runs` and `rra_nan_runs` do the same
+    for the discord searches, on the first 800 points of ecg0606 with five NaN runs, one
+    inside the top discord's window.
+  - *Discord tolerance (ruling 2).* On the repeated sine `sin(2*pi*k/50)`, `k = 0..599`,
+    window 50, brute force and HOT-SAX report no discord. With a bump at 300..310 they
+    report 304 and 254, and stop. With `x[300]` raised by `2e-9` they report one discord at
+    264 (NN distance 2.8e-9); raised by `5e-10` (7e-10) they report none, so a tolerance
+    outside 7e-10 to 2.8e-9 fails. At the release pins RRA reports no discord on the sine
+    (rulings 36 and 47: the 249-point interval `[200, 449)`, which had no candidate of its
+    length outside its exclusion zone, is no longer reported) and two on the bump series,
+    `[302, 353)` and `[250, 304)`, the same in all three languages. At the
+    masters before the merges, brute force and HOT-SAX return all three requested discords,
+    and RRA in Python and R returns two on the sine and three on the bump.
+  - *Threshold +Infinity and NaN (rulings 10 and 19).* `sax_via_window_threshold_inf` and
+    `_nan`, `discord_bruteforce_threshold_nan` and `discord_hotsax_threshold_inf` expect the
+    error, and the zero and negative cases now expect the message text `finite and > 0`.
+    A case may give a threshold of `"Infinity"` or `"NaN"` (strings; JSON has neither) when
+    it expects an error.
+- **Checks** `interpolated` and `interpolated_bits_agree`, `rra_discord_count`, and
+  `rra_discords_in_region` (which fails when there is no discord); an expected
+  `discords: []`; and `expect.raises.message_contains` with one text per language. The RRA
+  drivers report every discord (`rra_discords`). When RRA finds none, they report no
+  `top_discord` instead of failing, and the checks that need `top_discord` fail. The Java RRA
+  driver imputes NaN with GrammarViz's `NaNImputation` before SAX, as the GrammarViz CLI
+  does, when the pinned GrammarViz has it. 244 harness unit tests, up from 171.
 - **Error cases (`expect.raises`).** A case with
   `"expect": {"raises": {"message_contains": "<text>"}}` passes only when the call is
   rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`, R with an
@@ -20,7 +60,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   `sax_via_window_threshold_zero` and `sax_via_window_threshold_negative` expect each
   language to reject a z-normalization threshold of 0 and of −1 on `flat_window_18.csv`;
   `sax_via_window_threshold_small` expects the same input at 0.01 to give all 13 windows.
-  No pinned release rejects the threshold. At 0 jmotif-sax 2.0.3 returns words, saxpy
+  No release pinned then rejected the threshold; jmotif-sax 2.1.0, saxpy 2.2.0 and jmotif-R
+  1.4.0 do, and the cases pass. At 0 jmotif-sax 2.0.3 returns words, saxpy
   2.1.0 raises `ZeroDivisionError` and jmotif-R 1.3.3 raises
   `'idx' is out of range [1, 26]`; at −1 jmotif-sax and saxpy return words (saxpy compares
   the variance with the threshold squared, so −1 acts as 1) and jmotif-R raises the same
@@ -60,6 +101,28 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **Pins move to the releases of 2026-12-07:** jmotif-sax 2.1.0, jmotif-gi 2.2.0, GrammarViz
+  3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0; SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31,
+  jmotif-sax 2.1.0, unreleased). No golden changes
+  (`export_goldens.py --check`). Four cases follow later rulings in all three languages:
+  `interpolate_nan_after_inf` and `_before_inf` expect the ruling-32 error for an infinite value,
+  `rra_sine_repeat` expects no discord and `rra_sine_bump` two, both overlapping the bump, with
+  a consensus check (rulings 36 and 47). Java now gives the ports' spans on
+  `rra_rw300_seed152_exact_tail` (`[268, 300)`) and `rra_ecg_top_region_w150` (`[2042, 2199)`).
+- **Pins:** jmotif-sax, saxpy, jmotif-R and GrammarViz move to the merge commits of the
+  rulings PRs on master (d7e6f44, 47ab5c7, 4f3c219, 92f9ff0). These commits are not
+  releases. GrammarViz 92f9ff0 has the RRA discord tolerance, so Java passes
+  `rra_sine_repeat` and `rra_sine_bump`, which fail at v3.0.7. The move also picks up
+  fixes already merged on the saxpy and jmotif-R
+  masters. `rra_rw300_seed152_exact_tail` and `sax_via_window_flat` now pass in all three
+  languages, so their xfail entries are gone. On `rra_ecg_top_region_w150`, Python and R
+  report `[2042, 2199)` instead of `[1283, 1458)`, and consensus passes. The threshold-zero
+  and threshold-negative cases pass in all three languages, so their xfail entries are gone.
+  Five discord goldens change by one unit in the last place (for example 5.279080006171839
+  to 5.2790800061718395): seninp/saxpy#29 moved the two rw300 seed-23 values and
+  seninp/saxpy#34 the three ECG values; saxpy#39 did not change them.
+- **Harness self-tests** use the threshold message of ruling 19,
+  `... must be finite and > 0, got X`.
 - **`export_goldens.py` records saxpy's version and has a `--check` mode (CONF-5).** Since the
   first version (2026-07-09) a regenerated case got `generated_by: "saxpy export_goldens.py"`,
   with no saxpy version or commit. It now gets, for example,

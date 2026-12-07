@@ -1,0 +1,30 @@
+{
+  "id": "interpolate_nan_interior_run",
+  "operation": "interpolate_nan",
+  "values": [
+    "1.36",
+    "NaN",
+    "NaN",
+    "NaN",
+    "NaN",
+    "-3.7"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "1.36",
+      "0.3480000000000001",
+      "-0.6639999999999999",
+      "-1.6760000000000004",
+      "-2.6879999999999997",
+      "-3.7"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "A run of four NaN between 1.36 and -3.7. The interior values are 0.3480000000000001, -0.6639999999999999, -1.6760000000000004 and -2.6879999999999997: x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0) evaluated in that order, so another order (for example x[i0] * (1 - t) + x[i1] * t) changes the last bits. Ruling 1 of 2026-12-05; compared bit for bit, with TSProcessor.interpolateNaN, saxpy.interpolate_nan and jmotif::interpolate_nan."
+}

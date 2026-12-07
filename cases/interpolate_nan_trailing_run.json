@@ -1,0 +1,28 @@
+{
+  "id": "interpolate_nan_trailing_run",
+  "operation": "interpolate_nan",
+  "values": [
+    "0.125",
+    "-0.7",
+    "NaN",
+    "NaN",
+    "NaN"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "0.125",
+      "-0.7",
+      "-0.7",
+      "-0.7",
+      "-0.7"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Trailing NaN take the last valid value, -0.7. Ruling 1 of 2026-12-05; compared bit for bit, with TSProcessor.interpolateNaN, saxpy.interpolate_nan and jmotif::interpolate_nan."
+}

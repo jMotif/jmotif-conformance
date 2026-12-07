@@ -1,0 +1,25 @@
+{
+  "id": "interpolate_nan_before_inf",
+  "operation": "interpolate_nan",
+  "values": [
+    "1.0",
+    "NaN",
+    "Infinity"
+  ],
+  "params": {},
+  "expect": {
+    "raises": {
+      "message_contains": {
+        "java": "series must be finite, got Inf at index 2",
+        "python": "series must be finite, got Inf at index 2",
+        "r": "series must be finite, got Inf at index 3"
+      }
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "A NaN between 1 and +Infinity. Ruling 32 (after ruling 1 of 2026-12-05): an infinite value is rejected before any NaN is filled, so all three libraries raise; R counts from 1. At the 2026-12-05 masters the NaN became Infinity. jmotif-sax 2.1.0, saxpy 2.2.0 and jmotif-R 1.4.0."
+}

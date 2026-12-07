@@ -7,7 +7,10 @@ Shared golden tests for the jMotif SAX stack in **Java**, **R**, and **Python**.
 implementation runs the same JSON case definitions and is checked against the committed
 expected outputs; [saxpy](https://github.com/seninp/saxpy) generates those expectations.
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. Released under GPL-2.0.
+reproducible. jmotif-sax, jmotif-gi, GrammarViz, jmotif-R and saxpy are pinned to their releases
+of 2026-12-07 (2.1.0, 2.2.0, 3.1.0, 1.4.0 and 2.2.0). SAX-VSM is pinned to master 9a7a577
+(jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released yet.
+Released under GPL-2.0.
 
 **Tests:** Java ([SAX](https://github.com/jMotif/SAX), [GI](https://github.com/jMotif/GI), [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src)) · R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/))
 
@@ -87,9 +90,10 @@ implementation. Cases fall into two tiers by how closely the languages can agree
 
 | Operation | Tier | Checked exactly (conform) | Tolerance |
 |-----------|:----:|---------------------------|-----------|
+| `interpolate_nan` | A | every imputed value, bit for bit, and the same bits in all three languages | exact (bits) |
 | `sax_via_window` (`NONE`) | A | every window's SAX word, the same in all three languages; the number of windows; pinned words, including the last window | exact |
-| `discord_bruteforce` | A | discord `position`; `nn_distance` | `nn_distance` 1e-6 |
-| `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; HOT-SAX top ∈ brute-force top discord | `nn_distance` 1e-6 |
+| `discord_bruteforce` | A | discord `position`; `nn_distance`; the number of discords (none on a repeated pattern) | `nn_distance` 1e-6 |
+| `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; the number of discords; HOT-SAX top ∈ brute-force top discord | `nn_distance` 1e-6 |
 | `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string on tie-free inputs | exact |
 | `sequitur` (Java only) | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
 | `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` | `accuracy` 1e-12 |
@@ -119,9 +123,53 @@ their checks print `OK (per-rule expansions unchecked)`.
 SAX-VSM cases pin train/test accuracy (`correct`, `total`, `accuracy`, `error`) at fixed
 parameters on CBF and Gun_Point.
 
+### NaN imputation and the discord tolerance (rulings of 2026-12-05)
+
+Each library replaces NaN by linear interpolation before any other work: a run between the
+valid values at `i0` and `i1` gets `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1 - i0)`,
+evaluated in that order in double precision; leading NaN take the first valid value and
+trailing NaN the last; a series with no valid value is an error. The `interpolate_nan` cases
+call `TSProcessor.interpolateNaN`, `saxpy.interpolate_nan` and `jmotif::interpolate_nan` on
+values given in the case as strings (`"1.36"`, `"NaN"`, `"Infinity"`; JSON has neither NaN
+nor infinity). Each driver prints the 64-bit pattern of every input and output value, and the
+harness compares them with the case bit for bit, not within a tolerance. An input read
+differently from Python's `float()` fails the case. An expected `"NaN"` accepts any NaN
+pattern, because the sign of a NaN that arithmetic produces depends on the CPU (x86-64 sets
+it, arm64 does not); `interpolated_bits_agree` requires the three languages to give the same
+bits. The cases cover an interior run, two runs whose values round differently under another
+evaluation order (`{1.36, NaN×4, -3.7}` gives `0.3480000000000001, -0.6639999999999999,
+-1.6760000000000004, -2.6879999999999997`; `{16.64, NaN, NaN, -1.04}` gives
+`10.746666666666666, 4.8533333333333335`), leading and trailing runs, a single valid value,
+several runs in one series, and three errors: a series of NaN only, and a NaN next to
++Infinity before or after it. An infinite value is rejected before any NaN is filled (ruling
+32), so `{+Infinity, NaN, 3}` raises `series must be finite, got Inf at index 0` (R counts from
+1). `sax_via_window_nan_runs` checks that SAX on a series with
+NaN gives, in every window, the word for the imputed series
+(`sax_via_window_nan_runs_imputed`). `discord_bruteforce_nan_runs`, `discord_hotsax_nan_runs`
+and `rra_nan_runs` do the same for the discord searches, on the first 800 points of ecg0606
+with five NaN runs, one inside the top discord's window; each `_imputed` case is the control.
+
+A best discord whose nearest-neighbour distance is below `1e-9` repeats up to rounding, so it
+is not reported, and a search for several discords stops there. On the repeated sine
+`sin(2*pi*k/50)`, `k = 0..599`, at window 50, brute force and HOT-SAX report no discord. With
+a bump at 300..310 they report the two windows that hold the bump, 304 and 254, and stop. Two
+pairs of cases pin the constant itself: with `x[300]` raised by `2e-9` the windows that hold
+it have NN distance 2.8e-9, and brute force and HOT-SAX report one discord, at 264; raised by
+`5e-10` the distance is 7e-10, and they report none. A tolerance outside 7e-10 to 2.8e-9
+fails one of the pairs.
+
+RRA on the repeated sine reports no discord. Before rulings 36 and 47 it reported
+`[200, 449)` at distance 0.1417, an artifact of RRA's variable-length comparison: the longest
+rule interval (249 points) had no candidate of its length outside its exclusion zone
+`[0, 449)`, so it was compared with the 99-point interval `[500, 599)` after PAA reduction. RRA
+now reports a grammar-rule interval only if an interval of its length starts outside its zone.
+With the bump, all three languages report `[302, 353)` and `[250, 304)`, both overlapping the
+bump. `rra_discord_count` checks the number of RRA discords;
+`rra_discords_in_region` checks that there is at least one and that each overlaps a region.
+
 ### Error cases (`expect.raises`)
 
-A case whose `expect` is `{"raises": {"message_contains": "threshold"}}` passes only when
+A case whose `expect` is `{"raises": {"message_contains": "finite and > 0"}}` passes only when
 the call is rejected: Java with an `IllegalArgumentException`, Python with a `ValueError`,
 R with an error, each with a message that contains the given text (case ignored). The
 drivers report that error as `{"raised": {"type": ..., "message": ...}}`, and the harness
@@ -129,11 +177,18 @@ requires the type `java.lang.IllegalArgumentException` for Java and `ValueError`
 Python. A result fails the check, and so does any other exception or type. R has no
 separate invalid-argument error, so for R only the message test tells a rejected argument
 from another failure. `raises` cannot be combined with other checks, and only a
-case that expects `raises` may set a threshold ≤ 0.
+case that expects `raises` may set a threshold ≤ 0, `"Infinity"` or `"NaN"` (strings, since
+JSON has neither; each driver converts them to a double).
 
-`sax_via_window_threshold_zero` and `sax_via_window_threshold_negative` run
-`sax_via_window` on `flat_window_18.csv` at thresholds 0 and −1 and expect the error;
-`sax_via_window_threshold_small` runs the same input at 0.01 and expects all 13 windows.
+`sax_via_window_threshold_zero`, `_negative`, `_inf` and `_nan` run `sax_via_window` on
+`flat_window_18.csv` at thresholds 0, −1, +Infinity and NaN and expect the error, whose
+message in every language reads `... must be finite and > 0, got X`.
+`discord_bruteforce_threshold_nan` and `discord_hotsax_threshold_inf` check the same at the
+discord entry points. `sax_via_window_threshold_small` runs the same input at
+0.01 and expects all 13 windows. `interpolate_nan_all_nan` expects the error for a series of
+NaN only. The libraries word that error differently, so `message_contains` there gives one
+text per language (`{"java": ..., "r": ..., "python": ...}`). A single text `"NaN"` would
+also pass jmotif-R master, whose error is `could not find function "interpolate_nan"`.
 
 ### RRA tier-B (`rra_discord`)
 
@@ -157,15 +212,19 @@ Each language's HOT-SAX anchor must be the exact discord, 430 at both windows.
 The thresholds are conservative: on the pinned stack every observed share is at least
 0.98, so a 0.5 floor leaves margin for the documented one-sample RePair shift and still
 fails a divergent region. At window 150 all three languages miss the anomaly region
-`[400, 560)`: Java reports `[2042, 2198)`, Python and R `[1283, 1458)`. The case
+`[400, 560)`: all three report `[2042, 2199)` (Java gave `[2042, 2198)` before jmotif-gi 2.2.0). The case
 `rra_ecg_top_region_w150` records this as an expected failure.
+
+An RRA driver reports every discord it found (`rra_discords`) and no `top_discord` when it
+found none; the checks that need `top_discord` then fail.
 
 The Java driver builds its candidate intervals as GrammarViz's RePair RRA path does: rule
 intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules`, which adds every
 uncovered run of at least `max(2, paa)` points, including a run that reaches the end of the
 series. It differs from the GrammarViz CLI in two ways: SAX runs single-threaded (the CLI's
 two-thread `ParallelSAXImplementation` gives the same four Java spans at the pins), and the
-phase-2 shuffle is seeded. It does not use the pruned-RRA path.
+phase-2 shuffle is seeded. It does not use the pruned-RRA path. Like the CLI, it imputes NaN
+first, with GrammarViz's `NaNImputation`, when the pinned GrammarViz has it.
 
 ## Expected failures
 
@@ -189,10 +248,17 @@ out of the xfail entry (see the comment in `scripts/pin_versions.env`).
 
 | Case | Findings | Fails at the pins |
 |------|----------|-------------------|
-| `rra_rw300_seed152_exact_tail` | PY-1, PY-2, R-3, R-7 | R, Python and consensus: GrammarViz and the Java driver report the uncovered tail `[262, 300)`, which holds the exact discord at 267; R reports `[99, 131)` and Python `[0, 16)`. The case checks overlap, not the exact span: under first-occurrence ties (GI-24) saxpy#30 and jmotif-R give `[268, 300)`, and GrammarViz reaches `[262, 300)` only through jmotif-gi's hash-order tie (issue jMotif/GI#33). The span is pinned once GI PR jMotif/GI#35 reaches a GrammarViz release that the pins name; with GI#35 the Java span becomes `[268, 300)` here and `[2042, 2199)` on `rra_ecg_top_region_w150` |
-| `sax_via_window_flat` | PY-26, CONF-25 | Python, R and consensus. Below the z-normalization threshold a window becomes zeros (the maintainer's rule, which jmotif-sax follows), so all 13 words are pinned. saxpy gives `bcc` at windows 6 and 12; jmotif-R gives `ddd` at windows 0 and 12 |
-| `rra_ecg_top_region_w150` | CONF-33 | Java, R, Python and consensus (see the RRA section) |
-| `sax_via_window_threshold_zero`, `sax_via_window_threshold_negative` | ZNORM-THRESHOLD | Java, R and Python. The threshold must be > 0 (the maintainer's rule of 2026-12-05); no pinned release rejects 0 or −1: each returns words or fails later with an unrelated error (see each case's reason). Fixed by jMotif/SAX#46, seninp/saxpy#33 and jMotif/jmotif-R#57 |
+| `rra_ecg_top_region_w150` | CONF-33 | Java, R and Python (see the RRA section); the three spans agree, so consensus passes |
+
+`rra_rw300_seed152_exact_tail` (PY-1, PY-2, R-3, R-7) and `sax_via_window_flat` (PY-26,
+CONF-25) were expected failures in R, Python and consensus at the previous pins (saxpy 2.1.0,
+jmotif-R 1.3.3) and pass at the current ones. `rra_sine_repeat` and `rra_sine_bump` fail in
+Java at GrammarViz v3.0.7, which has no discord tolerance, and pass at GrammarViz 3.1.0. The
+threshold cases (ZNORM-THRESHOLD) were expected failures in all three languages at jmotif-sax
+2.0.3, saxpy 2.1.0 and jmotif-R 1.3.3. On `rra_rw300_seed152_exact_tail` all three languages
+report `[268, 300)` since jmotif-gi 2.2.0 (GI PR jMotif/GI#35 for issue GI#33; the Java driver
+gave `[262, 300)` before); the case still checks overlap, because no expect key pins an exact
+span yet.
 
 ## Conventions
 
@@ -206,17 +272,26 @@ jmotif (R) 1.3.0:
 - distance ties break on the **lowest index**
 - trivial matches within ±(`window` − 1) are excluded
 
-Three further rules, decided by the maintainer on 2026-12-04 and 2026-12-05, are not yet
-followed by every pinned release:
+Further rules, decided by the maintainer on 2026-12-04 and 2026-12-05:
 
-- a window whose standard deviation is below the threshold z-normalizes to **zeros**, as
-  in jmotif-sax (saxpy and jmotif-R differ; see `sax_via_window_flat`)
-- RePair substitutes left to right, as jmotif-gi does, and breaks ties between equally
-  frequent digrams by **first occurrence** (the ports differ, GI-24; see
-  `rra_rw300_seed152_exact_tail`)
-- the z-normalization threshold must be **> 0**; 0, a negative value or NaN is an
-  invalid argument (2026-12-05; no pinned release checks it, see
-  `sax_via_window_threshold_zero`)
+- a window whose standard deviation is below the threshold z-normalizes to **zeros**
+  (`sax_via_window_flat`)
+- RePair substitutes left to right and breaks ties between equally frequent digrams by
+  **first occurrence**; saxpy, jmotif-R and jmotif-gi 2.2.0 do (GI-24, issue jMotif/GI#33, fixed
+  by GI#35; see `rra_rw300_seed152_exact_tail`)
+- the z-normalization threshold must be **finite and > 0**; 0, a negative value, NaN or
+  +Infinity is an invalid argument (`sax_via_window_threshold_*`, `discord_*_threshold_*`)
+- NaN is **imputed** by linear interpolation before any other work (`interpolate_nan_*`,
+  `*_nan_runs`)
+- a best discord with nearest-neighbour distance below **1e-9** is not reported
+  (`discord_*_sine_*`, `rra_sine_*`)
+
+Later rulings that the releases of 2026-12-07 carry:
+
+- an **infinite** value is an error, checked before any NaN is filled (ruling 32;
+  `interpolate_nan_after_inf`, `interpolate_nan_before_inf`)
+- RRA reports a grammar-rule interval only if an interval of **its length** starts outside
+  its exclusion zone (rulings 36 and 47; `rra_sine_repeat`, `rra_sine_bump`)
 
 ## Regenerating goldens
 

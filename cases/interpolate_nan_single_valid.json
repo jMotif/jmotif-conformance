@@ -1,0 +1,30 @@
+{
+  "id": "interpolate_nan_single_valid",
+  "operation": "interpolate_nan",
+  "values": [
+    "NaN",
+    "NaN",
+    "0.1",
+    "NaN",
+    "NaN",
+    "NaN"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "0.1",
+      "0.1",
+      "0.1",
+      "0.1",
+      "0.1",
+      "0.1"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "One valid value: every NaN before and after it takes 0.1. Ruling 1 of 2026-12-05; compared bit for bit, with TSProcessor.interpolateNaN, saxpy.interpolate_nan and jmotif::interpolate_nan."
+}

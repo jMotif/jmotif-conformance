@@ -1,0 +1,28 @@
+{
+  "id": "rra_sine_repeat",
+  "series": "datasets/sine_600_p50.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "rra_discord",
+  "params": {
+    "window": 50,
+    "paa": 5,
+    "alphabet": 4,
+    "num_discords": 3,
+    "threshold": 0.01,
+    "nr_strategy": "NONE",
+    "seed": 0
+  },
+  "expect": {
+    "rra_discord_count": 0
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Rulings 2, 36 and 47 in RRA on datasets/sine_600_p50.csv (sin(2*pi*k/50), k = 0..599); three discords are requested and none is reported. At the 2026-12-05 masters RRA reported [200, 449) at NN distance 0.1417: the longest rule interval, whose exclusion zone [0, 449) leaves no interval of its length, so its nearest neighbour was a shorter interval it was PAA-reduced against. Rulings 36 and 47 report a grammar-rule interval only if an interval of its length starts outside its zone, so that candidate is gone, and every other candidate has an NN distance below the 1e-9 tolerance (ruling 2). jmotif-R 1.4.0 NEWS: \"RRA reports a rule interval only if an interval of its length starts outside its exclusion zone\".",
+  "generated_by": "jmotif-sax 2.1.0, jmotif-gi 2.2.0 and GrammarViz 3.1.0, saxpy 2.2.0, jmotif-R 1.4.0 (the release pins): no discord in all three"
+}

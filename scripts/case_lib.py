@@ -19,6 +19,7 @@ OPERATIONS = {
     "sequitur",
     "saxvsm_classify",
     "rra_discord",
+    "interpolate_nan",
 }
 
 

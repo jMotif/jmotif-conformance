@@ -19,11 +19,6 @@
     "rra_consensus_min_fraction": 0.5
   },
   "aligned": ["java", "r", "python"],
-  "xfail": {
-    "reason": "The last 38 points [262, 300) are covered by no grammar rule. GrammarViz, and the Java driver through its RRAIntervalBuilder, keep that uncovered tail as an RRA candidate and report it, [262, 300), which holds the exact discord at 267. saxpy and jmotif-R at the pins drop an uncovered run that reaches the end of the series (PY-2, R-7), so each reports another region. Under EXACT they also map uncovered runs through the token index (PY-1, R-3), which raises an index error on other seeds. With the tail kept (saxpy#28, jmotif-R#52, merged but not released) saxpy reports [262, 300) and jmotif-R [268, 300). The exact span depends on a RePair tie: two digrams of frequency 4 overlap at token 92 (GI-24). Under the maintainer's rule, ties broken by first occurrence, saxpy#30 (c09a486) and jmotif-R both give [268, 300); GrammarViz and the Java driver give [262, 300) only because jmotif-gi breaks the tie by hash order (jMotif/GI#33). Consensus may therefore still fail once the ports' fixes are released. The case checks overlap, not the exact span.",
-    "findings": ["PY-1", "PY-2", "R-3", "R-7"],
-    "checks": ["r", "python", "consensus"]
-  },
-  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. TODO: pin top_discord [268, 300) exactly once GI PR jMotif/GI#35 (which fixes issue GI#33: RePair digram ties broken by first occurrence, the maintainer's decision; GI-24) reaches a GrammarViz release that the pins name. With GI#35 the Java driver and the GrammarViz CLI give [268, 300), as saxpy#30 and jmotif-R already do; the same pin bump moves the Java span on rra_ecg_top_region_w150 to [2042, 2199).",
+  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. Since jmotif-gi 2.2.0 (GI PR jMotif/GI#35 for issue GI#33: RePair digram ties broken by first occurrence; GI-24), pinned through GrammarViz 3.1.0, all three languages report top_discord [268, 300). TODO: pin that span exactly; no expect key compares an exact RRA span yet.",
   "generated_by": "hand-written; GrammarViz 3.0.7 RRAIntervalBuilder path gives [262, 300)"
 }
