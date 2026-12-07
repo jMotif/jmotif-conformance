@@ -16,11 +16,12 @@
     "seed": 0
   },
   "expect": {
-    "rra_discord_count": 1,
+    "rra_discord_count": 2,
     "rra_discords_in_region": {
       "start": 300,
       "end": 311
     },
+    "rra_consensus_min_fraction": 0.5,
     "hotsax_top_position": 304
   },
   "aligned": [
@@ -28,6 +29,6 @@
     "r",
     "python"
   ],
-  "description": "Ruling 2 in RRA. datasets/sine_600_p50_bump.csv is the repeated sine plus 0.5*sin(pi*(k-300)/10) at k = 300..310. Three discords are requested; the one reported must overlap the bump [300, 311), and the search stops at the next candidate, whose NN distance is below 1e-9. Python and R report [272, 323), Java [302, 353) (jmotif-gi's RePair at the GI pin), so the case checks the bump region rather than consensus.",
-  "generated_by": "saxpy 47ab5c7 and jmotif-R 4f3c219 (the pins; unreleased), identical spans"
+  "description": "Rulings 2, 36 and 47 in RRA. datasets/sine_600_p50_bump.csv is the repeated sine plus 0.5*sin(pi*(k-300)/10) at k = 300..310. Three discords are requested; all three languages report [302, 353) and [250, 304), both overlapping the bump [300, 311), and stop below the 1e-9 tolerance. At the 2026-12-05 masters each reported one discord, and the Java span [302, 353) differed from the ports' [272, 323) through the RePair of jmotif-gi 2.1.1; with the tie order of jmotif-gi 2.2.0 the spans agree, so the case checks consensus too. HOT-SAX reports 304.",
+  "generated_by": "jmotif-sax 2.1.0, jmotif-gi 2.2.0 and GrammarViz 3.1.0, saxpy 2.2.0, jmotif-R 1.4.0 (the release pins): identical spans"
 }

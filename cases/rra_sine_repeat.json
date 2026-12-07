@@ -16,14 +16,13 @@
     "seed": 0
   },
   "expect": {
-    "rra_discord_count": 1,
-    "rra_consensus_min_fraction": 0.5
+    "rra_discord_count": 0
   },
   "aligned": [
     "java",
     "r",
     "python"
   ],
-  "description": "Ruling 2 in RRA on datasets/sine_600_p50.csv (sin(2*pi*k/50), k = 0..599). RRA reports one discord, [200, 449), with NN distance 0.1417. It is an artifact of RRA's variable-length comparison, not a feature of the series: [200, 449) is the longest rule interval (249 points), its exclusion zone [0, 449) leaves no candidate of the same length, and its nearest neighbour is the 99-point interval [500, 599), against which [200, 449) is PAA-reduced to 99 points (five sine periods squeezed onto two). The one-period shift [250, 499), which overlaps it, is at 3e-16. Longer repeated sines give such a discord too. Three discords are requested; the next candidate's NN distance is below 1e-9 (about 7e-16), so exactly one is reported, and the three top spans must agree.",
-  "generated_by": "saxpy 47ab5c7 and jmotif-R 4f3c219 (the pins; unreleased), identical spans"
+  "description": "Rulings 2, 36 and 47 in RRA on datasets/sine_600_p50.csv (sin(2*pi*k/50), k = 0..599); three discords are requested and none is reported. At the 2026-12-05 masters RRA reported [200, 449) at NN distance 0.1417: the longest rule interval, whose exclusion zone [0, 449) leaves no interval of its length, so its nearest neighbour was a shorter interval it was PAA-reduced against. Rulings 36 and 47 report a grammar-rule interval only if an interval of its length starts outside its zone, so that candidate is gone, and every other candidate has an NN distance below the 1e-9 tolerance (ruling 2). jmotif-R 1.4.0 NEWS: \"RRA reports a rule interval only if an interval of its length starts outside its exclusion zone\".",
+  "generated_by": "jmotif-sax 2.1.0, jmotif-gi 2.2.0 and GrammarViz 3.1.0, saxpy 2.2.0, jmotif-R 1.4.0 (the release pins): no discord in all three"
 }

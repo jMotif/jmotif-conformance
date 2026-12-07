@@ -19,8 +19,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
     vectors whose last bits depend on the evaluation order (`{1.36, NaN×4, -3.7}` and
     `{16.64, NaN, NaN, -1.04}`), leading and trailing runs, a single valid value, several
     runs in one series, a NaN after and before +Infinity, and a series of NaN only (an
-    error). `{+Infinity, NaN, 3}` gives NaN in all three, as the formula does; on x86-64 the
-    bits are `0xfff8000000000000` in each. `sax_via_window_nan_runs` checks that SAX on a
+    error). At the release pins the two +Infinity cases are errors too (ruling 32): `{+Infinity,
+    NaN, 3}` raises `series must be finite, got Inf at index 0` in all three (R: index 1). `sax_via_window_nan_runs` checks that SAX on a
     series with NaN gives the words of the imputed series (`sax_via_window_nan_runs_imputed`).
     `discord_bruteforce_nan_runs`, `discord_hotsax_nan_runs` and `rra_nan_runs` do the same
     for the discord searches, on the first 800 points of ecg0606 with five NaN runs, one
@@ -29,11 +29,10 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
     window 50, brute force and HOT-SAX report no discord. With a bump at 300..310 they
     report 304 and 254, and stop. With `x[300]` raised by `2e-9` they report one discord at
     264 (NN distance 2.8e-9); raised by `5e-10` (7e-10) they report none, so a tolerance
-    outside 7e-10 to 2.8e-9 fails. RRA on the sine reports one discord, `[200, 449)` with
-    distance 0.1417, and stops at the next candidate. The discord is an artifact of RRA's
-    variable-length comparison: the 249-point interval has no candidate of the same length
-    outside its exclusion zone, so it is compared with a 99-point interval after PAA
-    reduction. On the bump series RRA reports one discord, which overlaps the bump. At the
+    outside 7e-10 to 2.8e-9 fails. At the release pins RRA reports no discord on the sine
+    (rulings 36 and 47: the 249-point interval `[200, 449)`, which had no candidate of its
+    length outside its exclusion zone, is no longer reported) and two on the bump series,
+    `[302, 353)` and `[250, 304)`, the same in all three languages. At the
     masters before the merges, brute force and HOT-SAX return all three requested discords,
     and RRA in Python and R returns two on the sine and three on the bump.
   - *Threshold +Infinity and NaN (rulings 10 and 19).* `sax_via_window_threshold_inf` and
@@ -100,6 +99,13 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **Pins move to the releases of 2026-12-07:** jmotif-sax 2.1.0, jmotif-gi 2.2.0, GrammarViz
+  3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0 (SAX-VSM stays at 2.1.2). No golden changes
+  (`export_goldens.py --check`). Four cases follow later rulings in all three languages:
+  `interpolate_nan_after_inf` and `_before_inf` expect the ruling-32 error for an infinite value,
+  `rra_sine_repeat` expects no discord and `rra_sine_bump` two, both overlapping the bump, with
+  a consensus check (rulings 36 and 47). Java now gives the ports' spans on
+  `rra_rw300_seed152_exact_tail` (`[268, 300)`) and `rra_ecg_top_region_w150` (`[2042, 2199)`).
 - **Pins:** jmotif-sax, saxpy, jmotif-R and GrammarViz move to the merge commits of the
   rulings PRs on master (d7e6f44, 47ab5c7, 4f3c219, 92f9ff0). These commits are not
   releases. GrammarViz 92f9ff0 has the RRA discord tolerance, so Java passes
