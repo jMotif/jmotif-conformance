@@ -7,8 +7,8 @@ Shared golden tests for the jMotif SAX stack in **Java**, **R**, and **Python**.
 implementation runs the same JSON case definitions and is checked against the committed
 expected outputs; [saxpy](https://github.com/seninp/saxpy) generates those expectations.
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. jmotif-sax, jmotif-gi, GrammarViz, jmotif-R and saxpy are pinned to their releases
-of 2026-12-07 (2.1.0, 2.2.0, 3.1.0, 1.4.0 and 2.2.0). SAX-VSM is pinned to master 9a7a577
+reproducible. jmotif-sax, jmotif-gi, GrammarViz and jmotif-R are pinned to their releases of
+2026-12-07 (2.1.0, 2.2.0, 3.1.0 and 1.4.0), saxpy to 2.3.0 (2026-12-15). SAX-VSM is pinned to master 9a7a577
 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released yet.
 Released under GPL-2.0.
 
