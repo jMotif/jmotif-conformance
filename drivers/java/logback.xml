@@ -1,0 +1,16 @@
+<!-- Logging of the Java conformance drivers (scripts/run_all.py passes this file with
+     -Dlogback.configurationFile): WARN and above, to stderr. Logback is the SLF4J backend on
+     every driver classpath; without a configuration it logs DEBUG to stdout, where the
+     drivers print their JSON result, and the GrammarViz and sax-vsm jars' own logback.xml
+     logs INFO. -->
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%level %logger{0} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <root level="WARN">
+    <appender-ref ref="STDERR"/>
+  </root>
+</configuration>

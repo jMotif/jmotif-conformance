@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -13,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from case_lib import resolve_case_path  # noqa: E402
-from run_all import java_args, load_env, run_cases  # noqa: E402
+from run_all import java_args, java_logging, load_env, run_cases  # noqa: E402
 
 GOOD = {"top_discord": {"start": 430, "end": 531}, "hotsax_top_position": 430}
 BAD = {"top_discord": {"start": 1800, "end": 1901}, "hotsax_top_position": 1800}
@@ -214,10 +216,10 @@ _PARAMS = {
     "nr_strategy": "EXACT",
     "seed": 7,
 }
-_LOG_OFF = "-Dorg.slf4j.simpleLogger.defaultLogLevel=off"
+_LOGGING = "-Dlogback.configurationFile=/r/drivers/java/logback.xml"
 _SERIES = {"--series": "datasets/x.csv", "--slice-start": "10", "--slice-end": "900"}
 _SAX = {"--window": "100", "--paa": "4", "--alphabet": "5"}
-_RUNNER = ["java", _LOG_OFF, "-cp", "cp", "ConformanceRunner"]
+_RUNNER = ["java", _LOGGING, "-cp", "cp", "ConformanceRunner"]
 
 
 def _options(args: list[str]) -> dict[str, str]:
@@ -252,13 +254,13 @@ def _options(args: list[str]) -> dict[str, str]:
         ),
         (
             "rra_discord",
-            ["java", _LOG_OFF, "-cp", "rra-cp", "RRAConformanceRunner"],
+            ["java", _LOGGING, "-cp", "rra-cp", "RRAConformanceRunner"],
             {**_SERIES, **_SAX, "--num-discords": "2", "--threshold": "0.01",
              "--nr-strategy": "EXACT", "--seed": "7"},
         ),
         (
             "saxvsm_classify",
-            ["java", "-cp", "vsm-cp", "net.seninp.jmotif.SaxVSMConformanceRunner"],
+            ["java", _LOGGING, "-cp", "vsm-cp", "net.seninp.jmotif.SaxVSMConformanceRunner"],
             {"--train": "datasets/train.txt", "--test": "datasets/test.txt", **_SAX,
              "--threshold": "0.01", "--nr-strategy": "EXACT"},
         ),
@@ -287,3 +289,38 @@ def test_java_args_pass_every_parameter(operation, prefix, options, monkeypatch)
 def test_options_reject_a_repeated_option():
     with pytest.raises(AssertionError, match="repeated option"):
         _options(["--window", "100", "--window", "100"])
+
+
+LEVELS = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", "OFF"]
+
+
+def test_java_logging_file_sets_warn_on_stderr():
+    """drivers/java/logback.xml: the root and every logger at WARN or above, and every
+    appender they use writes to System.err, so a driver's stdout holds only its JSON."""
+    path = ROOT / "drivers" / "java" / "logback.xml"
+    config = ElementTree.parse(path).getroot()
+    appenders = {a.get("name"): a for a in config.findall("appender")}
+    loggers = [config.find("root"), *config.findall("logger")]
+    assert loggers[0] is not None and loggers[0].get("level") == "WARN"
+    for logger in loggers:
+        assert LEVELS.index(logger.get("level", "WARN").upper()) >= LEVELS.index("WARN")
+        for ref in logger.findall("appender-ref"):
+            appender = appenders[ref.get("ref")]
+            assert appender.findtext("target") == "System.err"
+    assert java_logging(ROOT) == f"-Dlogback.configurationFile={path}"
+
+
+ENV_LOCAL = ROOT / "scripts" / ".env.local"
+
+
+@pytest.mark.skipif(not ENV_LOCAL.is_file(), reason="needs scripts/bootstrap.sh")
+def test_java_driver_stdout_is_one_json_line():
+    """With the logging flag, a Java driver prints its JSON result and nothing else."""
+    env = {**os.environ, **load_env(ENV_LOCAL)}
+    case = {"operation": "repair", "sax_string_file": "datasets/ecg_sax_string.txt", "params": {}}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("JMOTIF_JAVA_CLASSPATH", env["JMOTIF_JAVA_CLASSPATH"])
+        args = java_args(case, ROOT)
+    proc = subprocess.run(args, capture_output=True, text=True, env=env, cwd=ROOT, check=True)
+    lines = proc.stdout.splitlines()
+    assert len(lines) == 1 and isinstance(json.loads(lines[0]), dict)

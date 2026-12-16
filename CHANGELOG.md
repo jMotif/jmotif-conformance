@@ -101,6 +101,11 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **The Java drivers log at WARN, to stderr** (`drivers/java/logback.xml`, passed by `run_all.py`
+  with `-Dlogback.configurationFile`). Logback is the SLF4J backend on every driver classpath,
+  so the slf4j-simple flag `-Dorg.slf4j.simpleLogger.defaultLogLevel=off` that `run_all.py`
+  passed had no effect, and the jmotif-sax and jmotif-gi drivers logged DEBUG to stdout, where
+  they print their JSON result. The flag is gone; the run's checks and results are unchanged.
 - **saxpy pin moves from 2.2.0 to 2.4.0** (178040b, tag `v2.4.0`, released 2026-12-18). saxpy
   2.3.0 speeds up the SAX conversion (seninp/saxpy#48); 2.4.0 speeds up SAX-VSM classification
   (seninp/saxpy#52) and RRA (seninp/saxpy#55). Conformance results are unchanged from the 2.2.0

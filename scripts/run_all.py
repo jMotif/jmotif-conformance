@@ -51,11 +51,21 @@ def load_env(path: Path) -> dict[str, str]:
     return env
 
 
+def java_logging(root: Path) -> str:
+    """The JVM flag that sets the drivers' logging to WARN (drivers/java/logback.xml).
+
+    Logback is the SLF4J backend on every driver classpath, so the slf4j-simple property
+    -Dorg.slf4j.simpleLogger.defaultLogLevel, which the drivers passed before, had no effect:
+    without a configuration Logback logs DEBUG.
+    """
+    return f"-Dlogback.configurationFile={root / 'drivers' / 'java' / 'logback.xml'}"
+
+
 def java_rra_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
     args = [
         "java",
-        "-Dorg.slf4j.simpleLogger.defaultLogLevel=off",
+        java_logging(root),
         "-cp",
         os.environ["JAVA_RRA_CLASSPATH"],
         "RRAConformanceRunner",
@@ -93,6 +103,7 @@ def java_saxvsm_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
     return [
         "java",
+        java_logging(root),
         "-cp",
         os.environ["JAVA_SAXVSM_CLASSPATH"],
         "net.seninp.jmotif.SaxVSMConformanceRunner",
@@ -124,7 +135,7 @@ def java_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
     args = [
         "java",
-        "-Dorg.slf4j.simpleLogger.defaultLogLevel=off",
+        java_logging(root),
         "-cp",
         os.environ["JMOTIF_JAVA_CLASSPATH"],
         "ConformanceRunner",
