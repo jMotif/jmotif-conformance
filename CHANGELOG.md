@@ -101,6 +101,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **saxpy pin to 2.3.0** (db012dc, tag `v2.3.0`; 2026-12-16). Its SAX conversion is faster
+  with the results of 2.2.0 (seninp/saxpy#48): 189 passed, 0 failed, 3 expected failures, as at
+  2.2.0, and the `run_all` output is identical. No golden changes (`export_goldens.py --check`).
 - **Pins move to the releases of 2026-12-07:** jmotif-sax 2.1.0, jmotif-gi 2.2.0, GrammarViz
   3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0; SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31,
   jmotif-sax 2.1.0, unreleased). No golden changes
