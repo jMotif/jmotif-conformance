@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -81,3 +82,27 @@ def test_broken_driver_stops_the_compile_section(tmp_path: Path):
     # the three good drivers compiled before the broken one stopped the section
     for name in DRIVERS[:-1]:
         assert (java_dir / f"{name}.class").exists(), name
+
+
+@pytest.mark.parametrize(
+    "present",
+    [("jmotif-sax", "jmotif-gi", "hierarchical-clustering"), ("hierarchical-clustering",)],
+    ids=["reused repository", "first bootstrap"],
+)
+def test_bootstrap_deletes_the_pinned_builds_before_the_first_build(present, tmp_path: Path):
+    """Run bootstrap from the MVN_REPO line through the first build, with mvn replaced by a
+    function that lists .build/m2/net/seninp and stops."""
+    seninp = tmp_path / ".build" / "m2" / "net" / "seninp"
+    for name in present:
+        (seninp / name / "1.0").mkdir(parents=True)
+    start = BOOTSTRAP.index('MVN_REPO="${ROOT}/.build/m2"')
+    section = BOOTSTRAP[start : BOOTSTRAP.index('log "building jmotif-gi')]
+    script = (
+        "set -euo pipefail\n"
+        "log() { :; }\n"
+        f"ROOT={shlex.quote(str(tmp_path))}\nJMOTIF_JAVA_DIR=$ROOT\n"
+        'mvn() { ls "${ROOT}/.build/m2/net/seninp"; exit 7; }\n' + section
+    )
+    proc = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=False)
+    assert proc.returncode == 7, proc.stderr
+    assert proc.stdout.split() == ["hierarchical-clustering"]

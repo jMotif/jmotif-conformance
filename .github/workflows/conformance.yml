@@ -60,6 +60,20 @@ jobs:
           git clone https://github.com/jMotif/jmotif-R.git ../jmotif-R
           git clone https://github.com/seninp/saxpy.git ../saxpy
 
+      # bootstrap.sh deletes jmotif-sax and jmotif-gi from .build/m2 before it builds them, so a
+      # restored cache supplies only plugins and other dependencies. The key hashes the pins and
+      # bootstrap.sh in place of the poms, which bootstrap clones into .build/checkouts after
+      # this step.
+      - name: Cache the bootstrap's Maven repository
+        uses: actions/cache@v6
+        with:
+          path: .build/m2
+          key: >-
+            m2-${{ runner.os }}-${{ hashFiles('scripts/pin_versions.env',
+            'scripts/bootstrap.sh') }}
+          restore-keys: |
+            m2-${{ runner.os }}-
+
       - name: Bootstrap
         run: ./scripts/bootstrap.sh
 

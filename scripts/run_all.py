@@ -51,11 +51,16 @@ def load_env(path: Path) -> dict[str, str]:
     return env
 
 
+def java_logging_arg(root: Path) -> str:
+    """The JVM flag that points Logback at drivers/java/logback-drivers.xml (WARN, to stderr)."""
+    return f"-Dlogback.configurationFile={root / 'drivers' / 'java' / 'logback-drivers.xml'}"
+
+
 def java_rra_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
     args = [
         "java",
-        "-Dorg.slf4j.simpleLogger.defaultLogLevel=off",
+        java_logging_arg(root),
         "-cp",
         os.environ["JAVA_RRA_CLASSPATH"],
         "RRAConformanceRunner",
@@ -93,6 +98,7 @@ def java_saxvsm_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
     return [
         "java",
+        java_logging_arg(root),
         "-cp",
         os.environ["JAVA_SAXVSM_CLASSPATH"],
         "net.seninp.jmotif.SaxVSMConformanceRunner",
@@ -124,7 +130,7 @@ def java_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
     args = [
         "java",
-        "-Dorg.slf4j.simpleLogger.defaultLogLevel=off",
+        java_logging_arg(root),
         "-cp",
         os.environ["JMOTIF_JAVA_CLASSPATH"],
         "ConformanceRunner",
@@ -180,13 +186,13 @@ def run_impl(name: str, case_path: Path, case: dict, root: Path) -> dict:
         raise RuntimeError(
             f"{name} failed ({proc.returncode})\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
         )
-    stdout = proc.stdout.strip()
-    if name == "java":
-        start = stdout.find("{")
-        if start < 0:
-            raise RuntimeError(f"java output missing JSON:\n{stdout}")
-        stdout = stdout[start:]
-    return json.loads(stdout)
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(
+            f"{name} stdout is not one JSON document\nstdout:\n{proc.stdout}\n"
+            f"stderr:\n{proc.stderr}"
+        ) from exc
 
 
 @dataclass

@@ -144,6 +144,13 @@ bundled_sax_version() {
     sed -n 's/^version=//p' || true
 }
 
+# .build/m2 outlives a bootstrap, and CI restores it from a cache. A jmotif-sax or jmotif-gi
+# that an earlier pin installed there would stand in for the Central release of the same
+# version when another project's pom declares it, so both are deleted before any build. When
+# a pom declares a version other than the pinned one, that release is downloaded from Central
+# again on every bootstrap, so a re-bootstrap no longer works offline.
+rm -rf "${MVN_REPO}/net/seninp/jmotif-sax" "${MVN_REPO}/net/seninp/jmotif-gi"
+
 log "building jmotif-sax (install to ${MVN_REPO} for jmotif-gi and grammarviz2)"
 mvn_ -q -f "${JMOTIF_JAVA_DIR}/pom.xml" install -P single -DskipTests
 JAVA_JAR="$(built_jar "${JMOTIF_JAVA_DIR}" -jar-with-dependencies)"
