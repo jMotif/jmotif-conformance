@@ -2,8 +2,9 @@
      passes this file with -Dlogback.configurationFile. Logback is the SLF4J backend on every
      driver classpath. Without this file it logs DEBUG to stdout, where the drivers print their
      JSON result, or INFO through the logback.xml in the GrammarViz and sax-vsm jars. The file
-     is not named logback.xml: this directory is on the drivers' classpath, where Logback would
-     find a file of that name without the flag and, beside a jar's own, report a duplicate. -->
+     is not named logback.xml because this directory is on the drivers' classpath: Logback
+     would load that name without the flag and report a duplicate of the logback.xml in the
+     jars. -->
 <configuration>
   <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
     <target>System.err</target>

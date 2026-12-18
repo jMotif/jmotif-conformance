@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from case_lib import resolve_case_path  # noqa: E402
-import run_all  # noqa: E402
 from run_all import java_args, load_env, run_cases, run_impl  # noqa: E402
 
 GOOD = {"top_discord": {"start": 430, "end": 531}, "hotsax_top_position": 430}
@@ -293,27 +292,36 @@ def test_options_reject_a_repeated_option():
 
 def test_java_logging_file_is_one_stderr_appender_at_warn():
     """drivers/java/logback-drivers.xml holds one console appender on System.err and a root at
-    WARN that uses it, and nothing else: an attribute on <configuration>, a status listener, a
-    nested <level> or a root without its appender makes Logback print to stdout."""
+    WARN that uses it, and nothing else."""
     config = ElementTree.parse(ROOT / "drivers" / "java" / "logback-drivers.xml").getroot()
     assert config.attrib == {}
     assert [child.tag for child in config] == ["appender", "root"]
     appender, root = config
     assert appender.get("class") == "ch.qos.logback.core.ConsoleAppender"
+    assert [child.tag for child in appender] == ["target", "encoder"]
     assert appender.findtext("target") == "System.err"
     assert root.attrib == {"level": "WARN"}
     assert [(ref.tag, ref.get("ref")) for ref in root] == [("appender-ref", appender.get("name"))]
 
 
-@pytest.mark.parametrize(
-    ("stdout", "result"), [('{"a": 1}', {"a": 1}), ('DEBUG a log line\n{"a": 1}', None)]
-)
-def test_run_impl_reads_java_stdout_as_json_and_nothing_else(stdout, result, tmp_path, monkeypatch):
-    """A Java driver that prints a log line before its JSON fails; the full run then shows it."""
-    command = [sys.executable, "-c", f"print({stdout!r})"]
-    monkeypatch.setattr(run_all, "java_args", lambda case, root: command)
-    if result is None:
-        with pytest.raises(RuntimeError, match="not one JSON document"):
-            run_impl("java", tmp_path / "case.json", {}, tmp_path)
-    else:
-        assert run_impl("java", tmp_path / "case.json", {}, tmp_path) == result
+def test_drivers_java_holds_no_other_xml_file():
+    """drivers/java is on the drivers' classpath, where Logback loads a logback.xml unasked."""
+    names = [path.name for path in (ROOT / "drivers" / "java").glob("*.xml")]
+    assert names == ["logback-drivers.xml"]
+
+
+def _run_java_driver_printing(text, tmp_path, monkeypatch):
+    """run_impl on a stand-in for a Java driver that prints text."""
+    command = [sys.executable, "-c", f"print({text!r})"]
+    monkeypatch.setattr("run_all.java_args", lambda case, root: command)
+    return run_impl("java", tmp_path / "case.json", {}, tmp_path)
+
+
+def test_run_impl_returns_the_json_on_java_stdout(tmp_path, monkeypatch):
+    assert _run_java_driver_printing('{"a": 1}', tmp_path, monkeypatch) == {"a": 1}
+
+
+@pytest.mark.parametrize("text", ['DEBUG a log line\n{"a": 1}', '{"a": 1}\nDEBUG a log line'])
+def test_run_impl_rejects_a_log_line_beside_the_json(text, tmp_path, monkeypatch):
+    with pytest.raises(RuntimeError, match="not one JSON document"):
+        _run_java_driver_printing(text, tmp_path, monkeypatch)

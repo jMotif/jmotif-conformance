@@ -83,9 +83,20 @@ def test_broken_driver_stops_the_compile_section(tmp_path: Path):
         assert (java_dir / f"{name}.class").exists(), name
 
 
-def test_pinned_builds_are_deleted_from_the_maven_repository_before_any_build():
-    """A reused .build/m2, or one that CI restored from its cache, must not supply an earlier
-    pin's jmotif-sax or jmotif-gi to a project whose pom declares that version."""
-    delete = 'rm -rf "${MVN_REPO}/net/seninp/jmotif-sax" "${MVN_REPO}/net/seninp/jmotif-gi"\n'
-    assert BOOTSTRAP.count(delete) == 1
-    assert BOOTSTRAP.index(delete) < BOOTSTRAP.index("\nmvn_ ")
+def test_bootstrap_deletes_the_pinned_builds_before_the_first_build(tmp_path: Path):
+    """Run bootstrap from the MVN_REPO line through the first build, with mvn replaced by a
+    function that lists .build/m2/net/seninp and stops."""
+    seninp = tmp_path / ".build" / "m2" / "net" / "seninp"
+    for name in ("jmotif-sax", "jmotif-gi", "hierarchical-clustering"):
+        (seninp / name / "1.0").mkdir(parents=True)
+    start = BOOTSTRAP.index('MVN_REPO="${ROOT}/.build/m2"')
+    section = BOOTSTRAP[start : BOOTSTRAP.index('log "building jmotif-gi')]
+    script = (
+        "set -euo pipefail\n"
+        "log() { :; }\n"
+        f"ROOT={tmp_path}\nJMOTIF_JAVA_DIR={tmp_path}\n"
+        'mvn() { ls "${ROOT}/.build/m2/net/seninp"; exit 7; }\n' + section
+    )
+    proc = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=False)
+    assert proc.returncode == 7, proc.stderr
+    assert proc.stdout.split() == ["hierarchical-clustering"]

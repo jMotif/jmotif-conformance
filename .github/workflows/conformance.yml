@@ -62,7 +62,8 @@ jobs:
 
       # bootstrap.sh deletes jmotif-sax and jmotif-gi from .build/m2 before it builds them, so a
       # restored cache supplies only plugins and other dependencies. The key hashes the pins and
-      # bootstrap.sh in place of the poms, which sit in ../ where hashFiles cannot read.
+      # bootstrap.sh in place of the poms, which bootstrap clones into .build/checkouts after
+      # this step.
       - name: Cache the bootstrap's Maven repository
         uses: actions/cache@v6
         with:

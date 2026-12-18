@@ -104,8 +104,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 - **CI caches the bootstrap's Maven repository** (`.build/m2`, `actions/cache`). Before, every
   run downloaded every Maven plugin and dependency, and the scheduled run of 2026-12-14 failed
   on a Maven Central 429. `bootstrap.sh` now deletes jmotif-sax and jmotif-gi from `.build/m2`
-  before it builds them: a restored cache, or an earlier bootstrap of the same tree, could
-  supply another pin's build in place of the Central release of the same version.
+  before it builds them. Otherwise a restored cache, or an earlier bootstrap of the same tree,
+  would supply another pin's build in place of the Central release of the same version.
 - **The Java drivers log at WARN, to stderr** (`drivers/java/logback-drivers.xml`, passed by
   `run_all.py` with `-Dlogback.configurationFile`). Logback is the SLF4J backend on every
   driver classpath, so the slf4j-simple flag `-Dorg.slf4j.simpleLogger.defaultLogLevel=off`
