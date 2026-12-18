@@ -8,8 +8,8 @@ implementation runs the same JSON case definitions and is checked against the co
 expected outputs; [saxpy](https://github.com/seninp/saxpy) generates those expectations.
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
 reproducible. jmotif-sax, jmotif-gi, GrammarViz and jmotif-R are pinned to their releases of
-2026-12-07 (2.1.0, 2.2.0, 3.1.0 and 1.4.0), saxpy to 2.3.0 (2026-12-15). SAX-VSM is pinned to master 9a7a577
-(jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released yet.
+2026-12-07 (2.1.0, 2.2.0, 3.1.0 and 1.4.0), saxpy to 2.4.0 (2026-12-18). SAX-VSM is pinned to
+master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released yet.
 Released under GPL-2.0.
 
 **Tests:** Java ([SAX](https://github.com/jMotif/SAX), [GI](https://github.com/jMotif/GI), [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src)) · R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/))
