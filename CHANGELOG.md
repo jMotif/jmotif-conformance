@@ -33,7 +33,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
     outside 7e-10 to 2.8e-9 fails. At the release pins RRA reports no discord on the sine
     (rulings 36 and 47: the 249-point interval `[200, 449)`, which had no candidate of its
     length outside its exclusion zone, is no longer reported) and two on the bump series,
-    `[302, 353)` and `[250, 304)`, the same in all three languages. At the
+    `[302, 353)` and `[250, 304)`, the same in all three languages. Before those rulings RRA
+    reported the 249-point interval at distance 0.1417: its exclusion zone is `[0, 449)`, so
+    it was compared with the 99-point interval `[500, 599)` after PAA reduction. At the
     masters before the merges, brute force and HOT-SAX return all three requested discords,
     and RRA in Python and R returns two on the sine and three on the bump.
   - *Threshold +Infinity and NaN (rulings 10 and 19).* `sax_via_window_threshold_inf` and
@@ -65,9 +67,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   2.1.0 raises `ZeroDivisionError` and jmotif-R 1.3.3 raises
   `'idx' is out of range [1, 26]`; at −1 jmotif-sax and saxpy return words (saxpy compares
   the variance with the threshold squared, so −1 acts as 1) and jmotif-R raises the same
-  index error. The first two cases are therefore expected failures in all three languages
-  until jMotif/SAX#46, seninp/saxpy#33 and jMotif/jmotif-R#57 reach releases the pins
-  name.
+  index error. The first two cases are therefore expected failures (ZNORM-THRESHOLD) in all
+  three languages until jMotif/SAX#46, seninp/saxpy#33 and jMotif/jmotif-R#57 reach releases
+  the pins name.
 - **Expected failures.** A case may carry
   `"xfail": {"reason": ..., "findings": [...], "checks": [...]}`, where `checks` lists the
   languages or `consensus` expected to fail. A listed check that fails prints `XFAIL` and
@@ -101,6 +103,8 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **README** revised: stale statements about the pinned implementations corrected, conventions
+  moved up as one table, benchmark write-ups under Performance, a Development section.
 - **CI caches the bootstrap's Maven repository** (`.build/m2`, `actions/cache`). Before, every
   run downloaded every Maven plugin and dependency, and the scheduled run of 2026-12-14 failed
   on a Maven Central 429. `bootstrap.sh` now deletes jmotif-sax and jmotif-gi from `.build/m2`
@@ -195,7 +199,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   checks pass. Before this, jmotif-sax was pinned to master `0dc3ff9` (last-window fix +
   HOT-SAX speedup) and jmotif-R to master `526f3cb` (last-window fix).
 - **RRA vs HOT-SAX tables** regenerated after the RRA span-cache PRs; the prose now says HOT-SAX
-  has the lower wall-clock on every row since jmotif-sax 2.0.3.
+  has the lower wall-clock on every row since jmotif-sax 2.0.3. In the July 2026 tables, with
+  jmotif-sax 2.0.2, RRA was faster on the tiled 50k and 100k series (0.23× and 0.37× of the
+  HOT-SAX time).
 - **Sequitur-vs-RePair RRA-backend benchmark** (`drivers/java/SequiturVsRepairBench.java`,
   README section with findings): identical SAX input to both algorithms; grammar shape,
   inference wall-clock, RRA top discord, and a parallel-sweep timing per cell; optional
