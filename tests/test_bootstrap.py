@@ -81,3 +81,11 @@ def test_broken_driver_stops_the_compile_section(tmp_path: Path):
     # the three good drivers compiled before the broken one stopped the section
     for name in DRIVERS[:-1]:
         assert (java_dir / f"{name}.class").exists(), name
+
+
+def test_pinned_builds_are_deleted_from_the_maven_repository_before_any_build():
+    """A reused .build/m2, or one that CI restored from its cache, must not supply an earlier
+    pin's jmotif-sax or jmotif-gi to a project whose pom declares that version."""
+    delete = 'rm -rf "${MVN_REPO}/net/seninp/jmotif-sax" "${MVN_REPO}/net/seninp/jmotif-gi"\n'
+    assert BOOTSTRAP.count(delete) == 1
+    assert BOOTSTRAP.index(delete) < BOOTSTRAP.index("\nmvn_ ")

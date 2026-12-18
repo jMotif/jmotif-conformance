@@ -60,16 +60,16 @@ jobs:
           git clone https://github.com/jMotif/jmotif-R.git ../jmotif-R
           git clone https://github.com/seninp/saxpy.git ../saxpy
 
-      # Plugins and dependencies only: bootstrap installs the pinned jmotif-sax and jmotif-gi
-      # itself. The pins and bootstrap.sh decide what it builds (hashFiles cannot read ../).
+      # bootstrap.sh deletes jmotif-sax and jmotif-gi from .build/m2 before it builds them, so a
+      # restored cache supplies only plugins and other dependencies. The key hashes the pins and
+      # bootstrap.sh in place of the poms, which sit in ../ where hashFiles cannot read.
       - name: Cache the bootstrap's Maven repository
         uses: actions/cache@v6
         with:
-          path: |
-            .build/m2
-            !.build/m2/net/seninp/jmotif-sax
-            !.build/m2/net/seninp/jmotif-gi
-          key: m2-${{ runner.os }}-${{ hashFiles('scripts/pin_versions.env', 'scripts/bootstrap.sh') }}
+          path: .build/m2
+          key: >-
+            m2-${{ runner.os }}-${{ hashFiles('scripts/pin_versions.env',
+            'scripts/bootstrap.sh') }}
           restore-keys: |
             m2-${{ runner.os }}-
 
