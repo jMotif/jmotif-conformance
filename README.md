@@ -7,9 +7,10 @@ Shared golden tests for the jMotif SAX stack in **Java**, **R**, and **Python**.
 implementation runs the same JSON case definitions and is checked against the committed
 expected outputs; [saxpy](https://github.com/seninp/saxpy) generates those expectations.
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. jmotif-sax, jmotif-gi, GrammarViz, jmotif-R and saxpy are pinned to their releases
-of 2026-12-07 (2.1.0, 2.2.0, 3.1.0, 1.4.0 and 2.2.0). SAX-VSM is pinned to master 9a7a577
-(jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released yet.
+reproducible. jmotif-sax is pinned to 2.1.0 (2026-12-06); jmotif-gi, GrammarViz and jmotif-R to
+their releases of 2026-12-07 (2.2.0, 3.1.0 and 1.4.0); saxpy to 2.4.0 (2026-12-18). SAX-VSM is
+pinned to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released
+yet.
 Released under GPL-2.0.
 
 **Tests:** Java ([SAX](https://github.com/jMotif/SAX), [GI](https://github.com/jMotif/GI), [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src)) · R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/))
@@ -286,7 +287,7 @@ Further rules, decided by the maintainer on 2026-12-04 and 2026-12-05:
 - a best discord with nearest-neighbour distance below **1e-9** is not reported
   (`discord_*_sine_*`, `rra_sine_*`)
 
-Later rulings that the releases of 2026-12-07 carry:
+Later rulings that the releases of 2026-12-06 and 2026-12-07 carry:
 
 - an **infinite** value is an error, checked before any NaN is filled (ruling 32;
   `interpolate_nan_after_inf`, `interpolate_nan_before_inf`)
