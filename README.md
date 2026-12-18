@@ -239,13 +239,13 @@ Not checked:
 - the distance-call count and the search trajectory;
 - multi-discord ordering beyond the primary region.
 
-`rra_rw300_seed152_exact_tail` is the only RRA case under `EXACT` numerosity reduction, and
-none runs under `MINDIST`. Under both strategies a rule interval ends earlier in saxpy and
-jmotif-R than in jmotif-gi 2.2.0, which ends it at the end of the run of windows that its last
-word stands for. In this case the three still report the same span. On ecg0606 at window 100 they do not
-(measured 2026-12-18, not in the suite): under `EXACT` Java reports `[383, 494)` and R and
-Python `[419, 525)`; under `MINDIST` Java reports `[1455, 1595)` and R and Python
-`[2289, 2299)`. The difference does not arise under `NONE`.
+`rra_rw300_seed152_exact_tail` is the only RRA case under `EXACT` numerosity reduction, and none
+runs under `MINDIST`. Under both strategies a rule interval can end earlier in saxpy and jmotif-R
+than in jmotif-gi 2.2.0, which ends it at the end of the run of windows that its last word stands
+for. In this case the three still report the same span. On ecg0606 at window 100 they do not
+(measured 2026-12-18, not in the suite): under `EXACT` Java reports `[383, 494)` and R and Python
+`[419, 525)`; under `MINDIST` Java reports `[1455, 1595)` and R and Python `[2289, 2299)`. The
+difference does not arise under `NONE`.
 
 The Java driver builds its candidate intervals as GrammarViz's RePair RRA path does: rule
 intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules`, which adds every
@@ -322,20 +322,20 @@ Regenerate after stack upgrades with `./scripts/bench_rra_hotsax.sh --update-rea
 `chfdbchf15_1.csv` with a small per-cycle drift so the cycles are not exact clones
 (verbatim tiling can stall HOT-SAX).
 
-**What drives the result.** HOT-SAX prunes with SAX-word frequencies but still
-traverses the full word index. RRA pays upfront for parallel SAX, RePair, and rule-interval
-construction, then evaluates fewer variable-length grammar-rule candidates. jmotif-sax 2.0.3
-made each HOT-SAX distance about 3× cheaper; before that, RRA was faster on the tiled 50k and
-100k series. RRA still makes fewer distance calls: in GrammarViz 3.1.0, on the 14 series of
-the table in the
+**What drives the result.** HOT-SAX prunes with SAX-word frequencies but still traverses the full
+word index. RRA pays upfront for parallel SAX, RePair, and rule-interval construction, then
+evaluates fewer variable-length grammar-rule candidates. jmotif-sax 2.0.3 made each HOT-SAX
+distance about 3× cheaper; before that, RRA was faster on the tiled 50k and 100k series. RRA
+still makes fewer distance calls: in GrammarViz 3.1.0, on the 14 series of the table in the
 [GrammarViz README](https://github.com/GrammarViz2/grammarviz2_src#readme), RRA made 68% to 97%
 fewer than HOT-SAX (2026-12-18, one run of each, summed over three discords). In single runs of
-GrammarViz 3.1.0 on the same 14 series that day, HOT-SAX finished first on 10 and RRA on 4.
-In the tables below the gap is smallest at `n = 50,000`. The RRA span cache
-([grammarviz2_src#74](https://github.com/GrammarViz2/grammarviz2_src/pull/74)) made no
-measurable difference here: the RRA columns were the same within run-to-run noise before and
-after it. The outcome still depends on `(window, PAA, alphabet)`, the hardware, and how well
-the SAX string compresses.
+GrammarViz 3.1.0 on the same 14 series that day, HOT-SAX finished first on 10 and RRA on 4;
+several pairs lie within single-run noise, and the split changes between repeats. In the tables
+below the gap is smallest at `n = 50,000`. The RRA span cache
+([grammarviz2_src#74](https://github.com/GrammarViz2/grammarviz2_src/pull/74)) made no measurable
+difference here: the RRA columns were the same within run-to-run noise before and after it. The
+outcome still depends on `(window, PAA, alphabet)`, the hardware, and how well the SAX string
+compresses.
 
 <!-- bench-rra-hotsax:start -->
 _Generated 2026-12-03 16:45 UTC by `./scripts/bench_rra_hotsax.sh --update-readme` (GrammarViz `grammarviz2_src`, jmotif-sax `jmotif-java`, `k=1`, `seed=0`, NR=`NONE`, z=`0.01`)._
