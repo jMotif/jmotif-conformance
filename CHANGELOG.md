@@ -101,12 +101,14 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
-- **saxpy pin to 2.4.0** (178040b, tag `v2.4.0`; 2026-12-18), from 2.2.0. saxpy 2.3.0 speeds up
-  the SAX conversion (seninp/saxpy#48); 2.4.0 speeds up SAX-VSM classification
-  (seninp/saxpy#52) and RRA (seninp/saxpy#55). The conformance results are those of the 2.2.0
-  pin: 189 passed, 0 failed, 3 expected failures, 6 skipped; the `run_all` output and the
-  Python driver output of every case aligned to Python are identical. No case calls `cv_error`
-  or `optimize_parameters`, which seninp/saxpy#52 also changes. No golden changes
+- **saxpy pin moves from 2.2.0 to 2.4.0** (178040b, tag `v2.4.0`, released 2026-12-18). saxpy
+  2.3.0 speeds up the SAX conversion (seninp/saxpy#48); 2.4.0 speeds up SAX-VSM classification
+  (seninp/saxpy#52) and RRA (seninp/saxpy#55). Conformance results are unchanged from the 2.2.0
+  pin: 189 passed, 0 failed, 3 expected failures, 6 skipped. The `run_all` output, and the
+  Python driver output for each of the 57 cases Python runs, are identical under both pins. No
+  case calls `classification_accuracy`, `cv_error` or `optimize_parameters`, which
+  seninp/saxpy#52 speeds up, so this run does not cover them; the SAX-VSM cases call
+  `classify_series`, which shares the changed distance code. No golden changes
   (`export_goldens.py --check`).
 - **Pins move to the releases of 2026-12-07:** jmotif-sax 2.1.0, jmotif-gi 2.2.0, GrammarViz
   3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0; SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31,
