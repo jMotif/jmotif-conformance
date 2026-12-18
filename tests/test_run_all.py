@@ -321,7 +321,9 @@ def test_run_impl_returns_the_json_on_java_stdout(tmp_path, monkeypatch):
     assert _run_java_driver_printing('{"a": 1}', tmp_path, monkeypatch) == {"a": 1}
 
 
-@pytest.mark.parametrize("text", ['DEBUG a log line\n{"a": 1}', '{"a": 1}\nDEBUG a log line'])
+@pytest.mark.parametrize(
+    "text", ['DEBUG a log line\n{"a": 1}', '{"a": 1}\nDEBUG a log line'], ids=["before", "after"]
+)
 def test_run_impl_rejects_a_log_line_beside_the_json(text, tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="not one JSON document"):
         _run_java_driver_printing(text, tmp_path, monkeypatch)

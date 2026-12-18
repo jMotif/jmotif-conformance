@@ -148,7 +148,7 @@ bundled_sax_version() {
 # that an earlier pin installed there would stand in for the Central release of the same
 # version when another project's pom declares it, so both are deleted before any build. When
 # a pom declares a version other than the pinned one, that release is downloaded from Central
-# again on every bootstrap, which needs the network.
+# again on every bootstrap, so a re-bootstrap no longer works offline.
 rm -rf "${MVN_REPO}/net/seninp/jmotif-sax" "${MVN_REPO}/net/seninp/jmotif-gi"
 
 log "building jmotif-sax (install to ${MVN_REPO} for jmotif-gi and grammarviz2)"
