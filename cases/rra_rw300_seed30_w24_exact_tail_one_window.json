@@ -1,0 +1,24 @@
+{
+  "id": "rra_rw300_seed30_w24_exact_tail_one_window",
+  "series": "datasets/rw300_seed30.csv",
+  "slice": [0, null],
+  "operation": "rra_discord",
+  "params": {
+    "window": 24,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 1,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 0
+  },
+  "expect": {
+    "top_discord": {
+      "start": 276,
+      "end": 300
+    }
+  },
+  "aligned": ["java", "r", "python"],
+  "description": "Ruling of 2026-12-15, item 2: the uncovered stretch at the end, [276, 300), is exactly one window long and stays a candidate. Catches an implementation that uses window + 1 as the minimum. At GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.4.0 Java reported [276, 300) and R and Python [272, 300), because their rule occurrences ended earlier (item 1).",
+  "generated_by": "GrammarViz 2d00ae8 (#107), jmotif-R d6d02db (#75), saxpy 6dbaa8d (#60), each with jmotif-sax 2.1.0 and jmotif-gi 2.2.0 in Java: identical spans."
+}

@@ -11,11 +11,13 @@ implementation. The suite is for the maintainers of the three implementations an
 who wants to check that they agree.
 
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. jmotif-sax is pinned to 2.1.0 (2026-12-06); jmotif-gi, GrammarViz and jmotif-R to
-their releases of 2026-12-07 (2.2.0, 3.1.0 and 1.4.0); saxpy to 2.4.0 (2026-12-18). SAX-VSM is
-pinned to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0), which is not released
-yet. jmotif-R is on [CRAN](https://cran.r-project.org/package=jmotif) as `jmotif`, and saxpy
-on [PyPI](https://pypi.org/project/saxpy/).
+reproducible. jmotif-sax is pinned to 2.1.0 (2026-12-06) and jmotif-gi to 2.2.0 (2026-12-07).
+GrammarViz, jmotif-R and saxpy are pinned to the master commits that merged the RRA ruling of
+2026-12-15 (GrammarViz2/grammarviz2_src#107, jMotif/jmotif-R#75, seninp/saxpy#60: 2d00ae8,
+d6d02db and 6dbaa8d), and SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax
+2.1.0); none of these four commits is in a release yet. jmotif-R is on
+[CRAN](https://cran.r-project.org/package=jmotif) as `jmotif`, and saxpy on
+[PyPI](https://pypi.org/project/saxpy/).
 
 **The jMotif SAX stack:** [jmotif-sax](https://github.com/jMotif/SAX) (Java: SAX, HOT-SAX, EMMA) · [jmotif-gi](https://github.com/jMotif/GI) (Java: Sequitur, RePair) · [sax-vsm](https://github.com/jMotif/sax-vsm_classic) (Java: SAX-VSM) · [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src) (Java: GUI, RRA) · [jmotif-R](https://github.com/jMotif/jmotif-R) (R) · [saxpy](https://github.com/seninp/saxpy) (Python) · **jmotif-conformance** (shared tests)
 
@@ -69,7 +71,7 @@ to the current directory or to `cases/`.
 The run prints one line per check: `OK`, `FAIL`, `XFAIL` for an expected failure, `XPASS` for
 an expected failure that passed, `SKIP` for an implementation the case is not aligned to. It
 ends with the totals, which at the current pins read
-`192 checks: 189 passed, 0 failed, 3 expected failures; 6 skipped (implementation not aligned)`.
+`213 checks: 210 passed, 0 failed, 3 expected failures; 6 skipped (implementation not aligned)`.
 The run exits non-zero when a check fails; when a case is malformed (an unknown `expect` key,
 a missing or empty `aligned` list, an unknown language name); when an expected failure passes
 and every check listed for it ran; or when no check ran.
@@ -90,7 +92,8 @@ tests/      unit tests for the harness (pytest)
 The cases assume the rules below. In the last column, **2.0** means that jmotif-sax 2.0.0,
 saxpy 2.0.0 and jmotif-R 1.3.0 introduced the rule. **2026-12** means that the rule holds
 across the stack since the releases of 2026-12-06 and 2026-12-07: jmotif-sax 2.1.0, jmotif-gi
-2.2.0, GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0.
+2.2.0, GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0. **Masters** means the pinned master
+commits of GrammarViz, jmotif-R and saxpy, not yet released.
 
 | Rule, and the cases that pin it | Since |
 |---------------------------------|-------|
@@ -107,6 +110,8 @@ across the stack since the releases of 2026-12-06 and 2026-12-07: jmotif-sax 2.1
 | a best discord with nearest-neighbor distance below **1e-9** is not reported (`discord_*_sine_*`, `rra_sine_*`) | 2026-12 |
 | RePair substitutes left to right and breaks ties between equally frequent digrams by **first occurrence** (`rra_rw300_seed152_exact_tail`) | 2026-12 ([jMotif/GI#35](https://github.com/jMotif/GI/pull/35)) |
 | RRA reports a grammar-rule interval only if an interval of **its length** starts outside its exclusion zone (rulings 36 and 47; `rra_sine_repeat`, `rra_sine_bump`) | 2026-12 |
+| under `EXACT` and `MINDIST`, an RRA rule occurrence over tokens `t_start..t_end` spans `[indexes[t_start], last_window + window)`, where `last_window` is the **last window of `t_end`'s run** (`indexes[t_end + 1] - 1`, or `n - window` for the last token) (ruling of 2026-12-15; `rra_ecg_exact_run_end`, `rra_rw300_seed23_w22_exact_last_token`, `rra_rw300_seed64_w27_exact_same_rule`, `rra_rw300_seed30_mindist_run_end`) | masters |
+| an uncovered stretch that touches **either end** of the series is an RRA candidate only with at least `max(2, paa, window)` points; an interior one needs `max(2, paa)` (ruling of 2026-12-15; `rra_rw300_seed30_exact_short_tail`, `rra_rw300_seed152_w88_exact_short_head`, `rra_rw300_seed30_w24_exact_tail_one_window`) | masters |
 
 A *ruling* (for example, ruling 32) is a numbered decision of the maintainer on behavior that
 the three implementations must share. A *finding* (`CONF-33`, `R-4`) is a numbered issue in
@@ -122,8 +127,9 @@ implementation. Cases fall into two tiers by how closely the implementations can
 - **Tier A, exact.** Deterministic outputs are compared value for value (integer positions
   and strings exactly; floats within an absolute tolerance).
 - **Tier B, region level.** RRA takes its candidates from grammar-rule intervals of varying
-  length, so exact spans can differ between implementations; the cases assert agreement on
-  the anomaly region (see [RRA region checks](#rra-region-checks)).
+  length, so exact spans can differ between implementations; most cases assert agreement on
+  the anomaly region, and eight pin the exact top span (see
+  [RRA region checks](#rra-region-checks)).
 
 | Operation | Tier | Checked | Tolerance or criterion |
 |-----------|:----:|---------|------------------------|
@@ -134,7 +140,7 @@ implementation. Cases fall into two tiers by how closely the implementations can
 | `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string on tie-free inputs | exact |
 | `sequitur` (Java only) | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
 | `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF and Gun_Point | `accuracy` 1e-12 |
-| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50% |
+| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact span in eight cases |
 
 Each case file in `cases/` names its dataset (under `datasets/`), its parameters, and the
 implementations it applies to (`aligned`). `schema/case.schema.json` describes the format,
@@ -206,12 +212,13 @@ differently and a shared text such as `"NaN"` would also match an unrelated erro
 ### RRA region checks
 
 RRA (Rare Rule Anomaly) is exact over its candidate set; the candidates come from the grammar,
-so RRA can miss a discord that brute force finds. The suite has eight RRA cases. It asserts
-overlap, not equal spans, but at the current pins Java, R and Python report the same result
-in each: `[431, 532)` and `[430, 551)` on ecg0606 at windows 100 and 120, `[2042, 2199)` at
-window 150, `[268, 300)` on `rra_rw300_seed152_exact_tail`, `[283, 386)` on `rra_nan_runs`
-and its control, `[302, 353)` and `[250, 304)` on `rra_sine_bump`, and no discord on
-`rra_sine_repeat`.
+so RRA can miss a discord that brute force finds. The suite has fifteen RRA cases, and at the
+current pins Java, R and Python report the same result in all fifteen. Seven assert overlap,
+not equal spans: they give `[431, 532)` and `[430, 551)` on ecg0606 at windows 100 and 120,
+`[2042, 2199)` at window 150, `[283, 386)` on `rra_nan_runs` and its control, `[302, 353)` and
+`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. The other eight give the
+exact top span in the `expect` key `top_discord` (`{"start": ..., "end": ...}`); see the table
+below.
 
 The ecg0606 cases at windows 100 and 120 (PAA 4, alphabet 4, `NONE`, `seed = 0`) check, in
 each language:
@@ -231,31 +238,39 @@ region, and the case `rra_ecg_top_region_w150` records this as an expected failu
 
 Not checked:
 
-- the exact `start` and `end` of the top discord (no `expect` key pins an exact span yet, so
-  `rra_rw300_seed152_exact_tail` also checks overlap only);
+- the exact `start` and `end` of the top discord, outside the eight cases that use `top_discord`;
 - whether index 430 lies strictly inside the RRA span;
 - the `rule_id` of the winning interval;
 - the exact `nn_distance`;
 - the distance-call count and the search trajectory;
 - multi-discord ordering beyond the primary region.
 
-`rra_rw300_seed152_exact_tail` is the only RRA case under `EXACT` numerosity reduction, and none
-runs under `MINDIST`. Under both strategies a rule interval can end earlier in saxpy and jmotif-R
-than in jmotif-gi 2.2.0, which ends it at the end of the run of windows that its last word stands
-for. In this case the three still report the same span. On ecg0606 at window 100 they do not
-(measured 2026-12-18, not in the suite): under `EXACT` Java reports `[383, 494)` and R and Python
-`[419, 525)`; under `MINDIST` Java reports `[1455, 1595)` and R and Python `[2289, 2299)`. The
-difference does not arise under `NONE`.
+The eight cases with `top_discord` run under numerosity reduction, seven under `EXACT` and one
+under `MINDIST`, and follow the ruling of 2026-12-15 (see [Conventions](#conventions)). Each
+case file gives the spans at the pins before the ruling. PAA and alphabet are 4 in all eight.
+
+| Case | Window | Checks | Span |
+|------|-------:|--------|------|
+| `rra_ecg_exact_run_end` | 100 | where a rule occurrence ends | `[383, 494)` |
+| `rra_rw300_seed23_w22_exact_last_token` | 22 | the run end of the last token | `[21, 45)` |
+| `rra_rw300_seed64_w27_exact_same_rule` | 27 | the run end in the search among a rule's own occurrences | `[209, 237)` |
+| `rra_rw300_seed30_mindist_run_end` | 30 | the run end under `MINDIST` | `[102, 110)` |
+| `rra_rw300_seed30_exact_short_tail` | 30 | an uncovered stretch at the end, shorter than the window, is no candidate | `[225, 234)` |
+| `rra_rw300_seed152_w88_exact_short_head` | 88 | an uncovered stretch at the start, one point shorter than the window, is no candidate | `[178, 208)` |
+| `rra_rw300_seed30_w24_exact_tail_one_window` | 24 | an uncovered stretch at the end, one window long, is a candidate | `[276, 300)` |
+| `rra_rw300_seed152_exact_tail` | 30 | the same, 32 points long | `[268, 300)` |
 
 The Java driver builds its candidate intervals as GrammarViz's RePair RRA path does: rule
-intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules`, which adds every
-uncovered run of at least `max(2, paa)` points, including a run that reaches the end of the
-series. Like the GrammarViz CLI, it imputes NaN first, with GrammarViz's `NaNImputation`, and
-seeds the phase-2 shuffle (the CLI with 0, the driver with the case's `seed`). It differs
-from the CLI in one way: SAX runs single-threaded. With the CLI's two-thread
-`ParallelSAXImplementation` the spans start at the same points on the three ecg0606 cases
-and on `rra_sine_bump`; span ends and the other cases were not compared. The driver does not
-use the pruned-RRA path.
+intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules` with the SAX window,
+as the GrammarViz CLI calls it. That adds every uncovered run of at least `max(2, paa)` points,
+or of at least `max(2, paa, window)` points when the run touches either end of the series. The
+driver and the two benchmark drivers need a GrammarViz after 3.1.0
+(GrammarViz2/grammarviz2_src#107). Like the GrammarViz CLI, the driver imputes NaN first, with
+GrammarViz's `NaNImputation`, and seeds the phase-2 shuffle (the CLI with 0, the driver with the
+case's `seed`). It differs from the CLI in one way: SAX runs single-threaded. With the CLI's
+two-thread `ParallelSAXImplementation` the spans start at the same points on the three ecg0606
+cases under `NONE` and on `rra_sine_bump`; span ends and the other cases were not compared. The
+driver does not use the pruned-RRA path.
 
 ## Expected failures
 
@@ -313,8 +328,8 @@ comparable (fixed-window z-normalization against length-normalized grammar spans
 were generated on 2026-12-03 on an AMD Ryzen 9 5950X, one run per row, at the commits just
 before the jmotif-sax 2.0.3 and GrammarViz 3.0.6 releases; those release commits change only
 version numbers and docs. They have not been regenerated for the current pins. In three runs
-at the current pins on 2026-12-18, on two cores of the same CPU model while other jobs used
-the machine, HOT-SAX was again faster on every row (RRA 1.56× to 5.31× slower).
+at the current pins on 2026-12-21, on two cores of the same CPU model while other jobs used
+the machine, HOT-SAX was again faster on every row (RRA 1.63× to 5.84× slower).
 
 Regenerate after stack upgrades with `./scripts/bench_rra_hotsax.sh --update-readme` (run
 `./scripts/bootstrap.sh` first). Case definitions live in
@@ -375,11 +390,11 @@ the series from `<dir>/datasets/<file>`; the long real series below come from
 
 The block below is hand-written. It was measured on 2026-07-26 on Apple Silicon at jmotif-gi
 commit `21b8ca9`, before jmotif-gi 2.1.0 and 2.2.0 and GrammarViz 3.1.0, and has not been
-re-measured. One run of two of the five series at the current pins on 2026-12-18 (x86-64, two
-cores of a shared machine) had Sequitur inferring the grammar 2.7 to 3.8 times faster than
-RePair on mitdbx_108 and 2.3 to 3.5 times faster on dutch_power_demand, with 1.01 to 1.36
+re-measured. One run of two of the five series at the current pins on 2026-12-21 (x86-64, two
+cores of a shared machine) had Sequitur inferring the grammar 1.8 to 4.7 times faster than
+RePair on mitdbx_108 and 1.8 to 5.3 times faster on dutch_power_demand, with 1.01 to 1.36
 times as many rules. The top discord had the same position under both algorithms in 3 of 6
-cells on mitdbx_108 and in 1 of 6 on dutch_power_demand. The block below says the positions
+cells on mitdbx_108 and in 2 of 6 on dutch_power_demand. The block below says the positions
 disagree in nearly every cell.
 
 <!-- bench-sequitur-repair:start -->
@@ -444,7 +459,7 @@ file.
 4. Update the pin-dependent text in this file: the pin sentence at the top, the totals in Quick
    start, the legend in Conventions if the release adds or changes a rule, every statement about
    the current pins (the spans and shares in RRA region checks, the case named in Expected
-   failures) and the notes on the 2026-12-18 runs under Performance.
+   failures) and the notes on the 2026-12-21 runs under Performance.
 5. Record the bump, with the run's totals, in `CHANGELOG.md`.
 
 **Git hooks.** `./scripts/install-git-hooks.sh`, run once per clone, installs a pre-commit

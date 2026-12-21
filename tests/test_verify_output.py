@@ -191,6 +191,64 @@ def test_verify_hotsax_top_position_pinned():
     assert any("hotsax_top_position 1800 != 430" in e for e in errs), errs
 
 
+# --- top_discord: an exact RRA span --------------------------------------------------
+
+
+def _exact_case() -> dict:
+    return {"params": {"window": 30}, "aligned": ["java"],
+            "expect": {"top_discord": {"start": 268, "end": 300}}}
+
+
+def test_verify_top_discord_exact_span_passes():
+    assert verify(_span(268, 300), _exact_case()) == []
+
+
+def test_verify_top_discord_other_span_fails():
+    # one end moved, a span of the same length shifted, and start and end swapped
+    for start, end in ((267, 300), (269, 300), (268, 299), (268, 301), (262, 300), (270, 302),
+                       (238, 270), (300, 268)):
+        errs = verify(_span(start, end), _exact_case())
+        assert errs == [f"top discord [{start}, {end}) != [268, 300)"], (start, end, errs)
+
+
+def test_verify_top_discord_missing_fails():
+    assert verify({"rra_discords": []}, _exact_case()) == ["missing top_discord in output"]
+
+
+def test_verify_top_discord_malformed_fails_instead_of_raising():
+    for bad in ([268, 300], {"start": "268", "end": 300}, {"start": 268, "end": True},
+                {"begin": 268, "end": 300}, {"start": 268.0, "end": 300},
+                {"start": 268, "end": 300.0}, {"start": "268", "end": "300"}, {}):
+        errs = verify({"top_discord": bad}, _exact_case())
+        assert errs == [f"malformed top_discord: {bad!r}"], (bad, errs)
+
+
+def test_verify_top_discord_unknown_nested_key_fails():
+    # min_overlap_fraction is allowed in rra_ground_truth, not here
+    for key, value in (("rule_id", 0), ("min_overlap_fraction", 0.5)):
+        case = _exact_case()
+        case["expect"]["top_discord"][key] = value
+        errs = verify(_span(268, 300), case)
+        assert errs == [f"unknown key(s) in expect.top_discord: {key}"], errs
+
+
+def test_verify_top_discord_checked_with_other_keys():
+    """The span is checked next to other keys, and after another check has failed."""
+    case = _exact_case()
+    case["expect"]["hotsax_top_position"] = 267
+    errs = verify({"top_discord": {"start": 262, "end": 300}, "hotsax_top_position": 267}, case)
+    assert errs == ["top discord [262, 300) != [268, 300)"], errs
+    case["expect"]["rra_discord_count"] = 2
+    errs = verify({"top_discord": {"start": 262, "end": 300}, "hotsax_top_position": 267,
+                   "rra_discords": [{"start": 262, "end": 300}]}, case)
+    assert "top discord [262, 300) != [268, 300)" in errs and len(errs) == 2, errs
+
+
+def test_verify_top_discord_reads_top_discord_not_the_first_rra_discord():
+    out = {"rra_discords": [{"start": 268, "end": 300}], "top_discord": {"start": 262, "end": 300}}
+    assert verify(out, _exact_case()) == ["top discord [262, 300) != [268, 300)"]
+
+
 # --- CONF-4: unknown or empty expect blocks ------------------------------------------
 
 

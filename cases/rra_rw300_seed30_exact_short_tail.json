@@ -1,0 +1,24 @@
+{
+  "id": "rra_rw300_seed30_exact_short_tail",
+  "series": "datasets/rw300_seed30.csv",
+  "slice": [0, null],
+  "operation": "rra_discord",
+  "params": {
+    "window": 30,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 1,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 0
+  },
+  "expect": {
+    "top_discord": {
+      "start": 225,
+      "end": 234
+    }
+  },
+  "aligned": ["java", "r", "python"],
+  "description": "Ruling of 2026-12-15, item 2, under EXACT: an uncovered stretch that touches a series end is an RRA candidate only with at least max(2, paa, window) points. Before the ruling all three languages reported the 8 uncovered points at the end, [292, 300), as the top discord; the ruling drops that stretch (8 < 30), and all three now report [225, 234).",
+  "generated_by": "GrammarViz 2d00ae8 (#107), jmotif-R d6d02db (#75), saxpy 6dbaa8d (#60), each with jmotif-sax 2.1.0 and jmotif-gi 2.2.0 in Java: identical spans."
+}

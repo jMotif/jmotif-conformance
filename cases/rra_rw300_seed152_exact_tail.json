@@ -13,12 +13,16 @@
     "seed": 0
   },
   "expect": {
+    "top_discord": {
+      "start": 268,
+      "end": 300
+    },
     "hotsax_top_position": 267,
     "rra_overlaps_hotsax_window": true,
     "rra_min_overlap_fraction": 0.5,
     "rra_consensus_min_fraction": 0.5
   },
   "aligned": ["java", "r", "python"],
-  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. Since jmotif-gi 2.2.0 (GI PR jMotif/GI#35 for issue GI#33: RePair digram ties broken by first occurrence; GI-24), pinned through GrammarViz 3.1.0, all three languages report top_discord [268, 300). TODO: pin that span exactly; no expect key compares an exact RRA span yet.",
-  "generated_by": "hand-written; GrammarViz 3.0.7 RRAIntervalBuilder path gives [262, 300)"
+  "description": "Uncovered trailing gap under EXACT numerosity reduction. Series: numpy default_rng(152).standard_normal(300).cumsum(). Brute-force top discord at w=30: 267. Since jmotif-gi 2.2.0 (GI PR jMotif/GI#35 for issue GI#33: RePair digram ties broken by first occurrence; GI-24), all three languages report top_discord [268, 300), and expect.top_discord pins it. The ruling of 2026-12-15 leaves that span unchanged: the uncovered tail of 32 points is at least the window long.",
+  "generated_by": "hand-written; GrammarViz 3.0.7 RRAIntervalBuilder path gives [262, 300); top_discord from the pins of 2026-12-21, identical in the three"
 }

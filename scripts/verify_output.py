@@ -23,6 +23,7 @@ CHECK_KEYS = {
     "discords",
     "sax_windows",
     "sax_window_count",
+    "top_discord",
     "top_discord_contains_index",
     "hotsax_top_in_top_discord",
     "hotsax_top_position",
@@ -47,6 +48,7 @@ BOOLEAN_KEYS = {
 }
 _NESTED_KEYS = {
     "tolerance": {"nn_distance", "accuracy"},
+    "top_discord": {"start", "end"},
     "rra_ground_truth": {"start", "end", "min_overlap_fraction"},
     "rra_discords_in_region": {"start", "end"},
     "raises": {"message_contains"},
@@ -446,6 +448,18 @@ def verify(
                         f"[{region['start']}, {region['end']})"
                     )
 
+    if "top_discord" in expect:
+        want = expect["top_discord"]
+        top = actual.get("top_discord")
+        if top is None:
+            errors.append("missing top_discord in output")
+        elif _malformed_spans([top]):
+            errors.append(f"malformed top_discord: {_brief(top)}")
+        elif (top["start"], top["end"]) != (want["start"], want["end"]):
+            errors.append(
+                f"top discord [{top['start']}, {top['end']}) != [{want['start']}, {want['end']})"
+            )
+
     if "top_discord_contains_index" in expect:
         idx = expect["top_discord_contains_index"]
         tol = int(expect.get("top_discord_index_tolerance", 0))
@@ -476,10 +490,10 @@ def verify(
         if hot != expect["hotsax_top_position"]:
             errors.append(f"hotsax_top_position {hot!r} != {expect['hotsax_top_position']!r}")
 
-    # RRA is tier-B: variable-length grammar-rule intervals, so exact spans are
-    # not cross-checked. Instead we assert the top region lands where it should,
-    # with a *substantial* overlap (a fraction of the window, not a single sample)
-    # that is also a substantial part of the span itself.
+    # RRA is tier-B: variable-length grammar-rule intervals, so most cases do not pin
+    # an exact span (top_discord). The checks below assert that the top region lands
+    # where it should, with a *substantial* overlap (a fraction of the window, not a
+    # single sample) that is also a substantial part of the span itself.
     window = int(case.get("params", {}).get("window", 0))
     min_frac = float(expect.get("rra_min_overlap_fraction", 0.5))
 

@@ -95,7 +95,7 @@ public class SequiturVsRepairBench {
 
     long t1 = System.nanoTime();
     DiscordRecords d = RRAImplementation.series2RRAAnomalies(series, k,
-        RRAIntervalBuilder.fromGrammarRules(rules, series.length, p), threshold,
+        RRAIntervalBuilder.fromGrammarRules(rules, series.length, w, p), threshold,
         new Random(seed));
     s.rraMs = (System.nanoTime() - t1) / 1_000_000;
     if (d.getSize() > 0) {
