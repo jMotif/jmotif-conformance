@@ -130,8 +130,9 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 
 ### Changed
 - **GrammarViz, jmotif-R and saxpy pins move to the master merges of the RRA ruling of
-  2026-12-15**: GrammarViz2/grammarviz2_src#107 (2d00ae8), jMotif/jmotif-R#75 (d6d02db) and
-  seninp/saxpy#60 (6dbaa8d), none released yet. Under `EXACT` and `MINDIST` a rule occurrence
+  2026-12-15**: GrammarViz2/grammarviz2_src#107 (6402ec8; pinned at 2d00ae8, which adds a
+  test-plugin bump), jMotif/jmotif-R#75 (d6d02db) and seninp/saxpy#60 (6dbaa8d), none
+  released yet. Under `EXACT` and `MINDIST` a rule occurrence
   ends with the last window of its last token's run, as jmotif-gi 2.2.0 already did; an
   uncovered stretch that touches either series end is a candidate only with at least
   `max(2, paa, window)` points. The 192 earlier checks give the same result, and the eight

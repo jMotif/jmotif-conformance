@@ -20,5 +20,5 @@
   },
   "aligned": ["java", "r", "python"],
   "description": "Ruling of 2026-12-15, item 1, in the nearest-neighbour search among the other occurrences of the candidate's own rule: those occurrences also end with the last window of their last token's run. Catches an implementation that reverts item 1 in that search only. All three languages report [209, 237). GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.4.0 reported the same span, so the case does not catch a full revert to the old rule.",
-  "generated_by": "GrammarViz 2d00ae8 (#107), jmotif-R d6d02db (#75), saxpy 6dbaa8d (#60), each with jmotif-sax 2.1.0 and jmotif-gi 2.2.0 in Java: identical spans."
+  "generated_by": "GrammarViz 2d00ae8 (#107, then #105), jmotif-R d6d02db (#75), saxpy 6dbaa8d (#60), each with jmotif-sax 2.1.0 and jmotif-gi 2.2.0 in Java: identical spans."
 }

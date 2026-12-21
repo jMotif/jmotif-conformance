@@ -12,10 +12,11 @@ who wants to check that they agree.
 
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
 reproducible. jmotif-sax is pinned to 2.1.0 (2026-12-06) and jmotif-gi to 2.2.0 (2026-12-07).
-GrammarViz, jmotif-R and saxpy are pinned to the master commits that merged the RRA ruling of
-2026-12-15 (GrammarViz2/grammarviz2_src#107, jMotif/jmotif-R#75, seninp/saxpy#60: 2d00ae8,
-d6d02db and 6dbaa8d), and SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax
-2.1.0); none of these four commits is in a release yet. jmotif-R is on
+jmotif-R and saxpy are pinned to the master commits that merged the RRA ruling of 2026-12-15
+(jMotif/jmotif-R#75, seninp/saxpy#60: d6d02db and 6dbaa8d), GrammarViz to master 2d00ae8, one
+test-plugin bump after its merge of the ruling (GrammarViz2/grammarviz2_src#107, 6402ec8), and
+SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0); none of these four
+pins is in a release yet. jmotif-R is on
 [CRAN](https://cran.r-project.org/package=jmotif) as `jmotif`, and saxpy on
 [PyPI](https://pypi.org/project/saxpy/).
 
