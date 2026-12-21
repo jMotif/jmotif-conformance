@@ -8,6 +8,32 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Check `top_discord`** (`{"start", "end"}`): the top RRA span must equal the given one.
+  Eight cases use it, seven under `EXACT` and one under `MINDIST`, and their spans are the
+  same in Java, R and Python at the current pins. At GrammarViz 3.1.0, jmotif-R 1.4.0 and
+  saxpy 2.4.0 (the earlier pins):
+  - `rra_ecg_exact_run_end` (ecg0606, window 100) expects `[383, 494)`; Java gave that span
+    and R and Python `[419, 525)`, because they ended a rule occurrence at the first window of
+    its last token's run.
+  - `rra_rw300_seed30_exact_short_tail` (window 30) expects `[225, 234)`; all three gave the
+    8 uncovered points at the series end, `[292, 300)`.
+  - `rra_rw300_seed152_w88_exact_short_head` expects `[178, 208)`; all three gave the 87
+    uncovered points at the start, `[0, 87)`.
+  - `rra_rw300_seed30_mindist_run_end` (window 30, `MINDIST`) expects `[102, 110)`; all three
+    gave the 18 uncovered points at the start, `[0, 18)`.
+  - `rra_rw300_seed30_w24_exact_tail_one_window` expects `[276, 300)`, an end stretch exactly
+    one window long; Java gave that span and R and Python `[272, 300)`.
+  - `rra_rw300_seed23_w22_exact_last_token` expects `[21, 45)`; Java gave that span and R and
+    Python `[21, 44)`.
+  - `rra_rw300_seed64_w27_exact_same_rule` expects `[209, 237)`, which all three gave. It
+    catches an implementation that reverts the run end only in the search among a rule's own
+    occurrences, not a full revert.
+  - `rra_rw300_seed152_exact_tail` now pins `[268, 300)`, its span at both pin sets, which
+    closes the case's TODO.
+
+  On ecg0606 at window 100 under `MINDIST` (measured 2026-12-21, not in the suite) the three
+  now report `[449, 479)`; at the earlier pins Java reported `[1455, 1595)` and R and Python
+  `[2289, 2299)`. 268 harness unit tests, up from 252.
 - **Cases for the maintainer's rulings of 2026-12-05**, run against the merges of the
   rulings PRs jMotif/SAX#52, seninp/saxpy#39, jMotif/jmotif-R#64 and
   GrammarViz2/grammarviz2_src#95. Every new case passes at those merges; at the release pins four
@@ -103,6 +129,22 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **GrammarViz, jmotif-R and saxpy pins move to the master merges of the RRA ruling of
+  2026-12-15**: GrammarViz2/grammarviz2_src#107 (6402ec8; pinned at 2d00ae8, which adds a
+  test-plugin bump), jMotif/jmotif-R#75 (d6d02db) and seninp/saxpy#60 (6dbaa8d), none
+  released yet. Under `EXACT` and `MINDIST` a rule occurrence
+  ends with the last window of its last token's run, as jmotif-gi 2.2.0 already did; an
+  uncovered stretch that touches either series end is a candidate only with at least
+  `max(2, paa, window)` points. The 192 earlier checks give the same result, and the eight
+  earlier RRA cases the same spans in all three languages. No golden changes
+  (`export_goldens.py --check`), and no xfail entry is fixed or added. GrammarViz #107
+  removed the `RRAIntervalBuilder` overloads without a window, so `RRAConformanceRunner`,
+  `RRAvsHotsaxBench` and `SequiturVsRepairBench` now pass the SAX window, as the GrammarViz
+  CLI does, and need a GrammarViz after 3.1.0. `RRAConformanceRunner` calls `NaNImputation`
+  directly; the reflection fallback for GrammarViz 3.0.7 and earlier is gone. The benchmark
+  notes in the README report new runs at the new pins (2026-12-21): RRA 1.63× to 5.84× slower
+  than HOT-SAX; Sequitur and RePair give the same top discord in 2 of 6 cells on
+  dutch_power_demand (1 of 6 on 2026-12-18) and 3 of 6 on mitdbx_108.
 - **README** revised: stale statements about the pinned implementations corrected, conventions
   moved up as one table, benchmark write-ups under Performance, a Development section.
 - **CI caches the bootstrap's Maven repository** (`.build/m2`, `actions/cache`). Before, every

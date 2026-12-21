@@ -1,0 +1,24 @@
+{
+  "id": "rra_ecg_exact_run_end",
+  "series": "datasets/ecg0606_1.csv",
+  "slice": [0, null],
+  "operation": "rra_discord",
+  "params": {
+    "window": 100,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 1,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 0
+  },
+  "expect": {
+    "top_discord": {
+      "start": 383,
+      "end": 494
+    }
+  },
+  "aligned": ["java", "r", "python"],
+  "description": "Ruling of 2026-12-15, item 1, under EXACT: a rule occurrence over tokens t_start..t_end spans [indexes[t_start], last_window + w), where last_window is the last window of t_end's run (indexes[t_end+1] - 1, or n - w for the last token). jmotif-gi 2.2.0 already did this, so Java reports [383, 494) at both pin sets. saxpy 2.4.0 and jmotif-R 1.4.0 ended an occurrence at the first window of its last token and reported [419, 525); with the ruling all three report [383, 494).",
+  "generated_by": "GrammarViz 2d00ae8 (#107, then #105), jmotif-R d6d02db (#75), saxpy 6dbaa8d (#60), each with jmotif-sax 2.1.0 and jmotif-gi 2.2.0 in Java: identical spans."
+}

@@ -61,6 +61,27 @@ def test_schema_rejects_misspelled_param():
     assert _validate(case)
 
 
+def test_schema_rejects_malformed_top_discord():
+    case = _good_case()
+    for good in ({"start": 431, "end": 532}, {"start": 0, "end": 1}):
+        case["expect"]["top_discord"] = good
+        assert _validate(case) == [], good
+    for bad in ({"start": 431}, {"end": 532}, {"start": 431, "end": 532, "rule_id": 0},
+                {"start": -1, "end": 532}, {"start": 431, "end": 0}, {"start": 431.5, "end": 532},
+                {"start": 431, "end": 532.5}, [431, 532], {"start": "431", "end": 532},
+                {"start": 431, "end": True}, {"start": 431, "end": "532"}):
+        case["expect"]["top_discord"] = bad
+        assert _validate(case), bad
+
+
+def test_schema_rejects_top_discord_outside_rra():
+    path = ROOT / "cases" / "discord_bruteforce_rw300_seed30.json"
+    case = json.loads(path.read_text(encoding="utf-8"))
+    assert _validate(case) == []
+    case["expect"]["top_discord"] = {"start": 268, "end": 300}
+    assert _validate(case)
+
+
 def test_schema_rejects_bad_aligned():
     for aligned in ([], ["pyhton"], ["java", "java"]):
         case = _good_case()

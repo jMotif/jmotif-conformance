@@ -1,0 +1,24 @@
+{
+  "id": "rra_rw300_seed152_w88_exact_short_head",
+  "series": "datasets/rw300_seed152.csv",
+  "slice": [0, null],
+  "operation": "rra_discord",
+  "params": {
+    "window": 88,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 1,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 0
+  },
+  "expect": {
+    "top_discord": {
+      "start": 178,
+      "end": 208
+    }
+  },
+  "aligned": ["java", "r", "python"],
+  "description": "Ruling of 2026-12-15, item 2, at the start of the series: no rule covers the first 87 points, one fewer than the window, so that stretch is no candidate. Catches an implementation that applies the window minimum only at the end of the series, or uses window - 1 as the minimum. All three languages report the interior uncovered stretch [178, 208). At GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.4.0 all three reported [0, 87).",
+  "generated_by": "GrammarViz 2d00ae8 (#107, then #105), jmotif-R d6d02db (#75), saxpy 6dbaa8d (#60), each with jmotif-sax 2.1.0 and jmotif-gi 2.2.0 in Java: identical spans."
+}
