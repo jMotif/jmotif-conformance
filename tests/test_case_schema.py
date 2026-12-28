@@ -134,3 +134,23 @@ def test_schema_pins_saxvsm_cosine_required_keys_and_shapes():
         case = _good_cosine_case()
         case["expect"] = bad_expect
         assert _validate(case), bad_expect
+
+
+def test_schema_validates_rra_discords_and_rejects_outside_rra():
+    case = _good_case()
+    case["expect"]["rra_discords"] = [{"start": 431, "end": 532}, {"start": 318, "end": 419}]
+    assert _validate(case) == []
+    for bad in (
+        [],
+        [{"start": 431}],
+        [{"start": 431, "end": 532, "rule_id": 1}],
+        [{"start": -1, "end": 532}],
+        [{"start": 431, "end": 0}],
+        [{"start": "431", "end": 532}],
+    ):
+        case["expect"]["rra_discords"] = bad
+        assert _validate(case), bad
+
+    bf = json.loads((ROOT / "cases" / "discord_bruteforce_rw300_seed30.json").read_text(encoding="utf-8"))
+    bf["expect"]["rra_discords"] = [{"start": 0, "end": 10}]
+    assert _validate(bf)

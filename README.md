@@ -128,9 +128,9 @@ implementations can agree:
 - **Tier A, exact.** Deterministic outputs are compared value for value (integer positions
   and strings exactly; floats within an absolute tolerance).
 - **Tier B, region level.** RRA takes its candidates from grammar-rule intervals of varying
-  length, so exact spans can differ between implementations; most cases assert agreement on
-  the anomaly region, and twelve pin the exact top span (see
-  [RRA region checks](#rra-region-checks)).
+  length, so exact spans can differ between implementations; seven cases assert overlap or
+  count only, ten pin the exact top span (`top_discord`), and two pin all three rank-ordered
+  spans (`rra_discords`) (see [RRA region checks](#rra-region-checks)).
 
 | Operation | Tier | Checked | Tolerance or criterion |
 |-----------|:----:|---------|------------------------|
@@ -142,7 +142,7 @@ implementations can agree:
 | `sequitur` | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
 | `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF (`NONE`, `EXACT`, `MINDIST`), Gun_Point and a synthetic NaN-imputation dataset | `accuracy` 1e-12 |
 | `saxvsm_cosine` | A | TF-IDF cosine similarity per class on explicit training and query word bags, including class-label preservation | `cosine` 1e-15 (default 1e-12) |
-| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact span in twelve cases |
+| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact top span in ten cases, all spans in two |
 
 Each case file in `cases/` names its dataset (under `datasets/`), its parameters, and the
 implementations it applies to (`aligned`). `schema/case.schema.json` describes the format,
@@ -157,12 +157,9 @@ grammars from the Nevill-Manning & Witten paper, the shared RePair paper string,
 `sequitur_ecg_sax` on `datasets/ecg_sax_string.txt`.
 
 The harness expands each grammar itself and compares the result with the input it loaded
-from the case. For Java it expands R0 recursively through each rule's right-hand side
-(`rule_string`) and also checks that every rule's `expanded_rule_string` follows from its
-right-hand side. Earlier releases of saxpy (before 2.5.0) and jmotif-R (before 1.4.0,
-finding R-4) gave each rule's own name as its `rule_string`; the harness still expands R0 one
-level for R and Python, through each rule's `expanded_rule_string`, and prints
-`OK (per-rule expansions unchecked)`.
+from the case. In all three languages it expands R0 recursively through each rule's
+right-hand side (`rule_string`) and also checks that every rule's `expanded_rule_string`
+follows from its right-hand side.
 
 ### NaN imputation
 
@@ -193,10 +190,13 @@ it is 7e-10 and they report none.
 
 RRA on the repeated sine (`rra_sine_repeat`: window 50, PAA 5, alphabet 4, `NONE`) reports no
 discord. With the bump (`rra_sine_bump`, same parameters) it reports two, and both overlap
-the bump. The `expect` key `rra_discord_count` checks the number of RRA discords;
+the bump. Three `expect` keys check the list of spans: `rra_discord_count` checks its length,
+`expect.rra_discords` checks every span in rank order (and therefore its length), and
 `rra_discords_in_region` checks that there is at least one and that each overlaps a region.
-An RRA driver reports every discord it finds in `rra_discords`. When it finds none it omits
-`top_discord`, and the checks that need `top_discord` fail.
+The driver's output JSON uses the same field name (`rra_discords`) to report every discord
+found; it is a separate key from the case's `expect.rra_discords` key, and those three checks
+read it. When a driver finds none it omits `top_discord`, and the checks that need
+`top_discord` fail.
 
 ### Error cases
 
@@ -219,9 +219,9 @@ so RRA can miss a discord that brute force finds. The suite has nineteen RRA cas
 current pins Java, R and Python report the same result in all nineteen. Seven assert overlap,
 not equal spans: they give `[431, 532)` and `[430, 551)` on ecg0606 at windows 100 and 120,
 `[2042, 2199)` at window 150, `[283, 386)` on `rra_nan_runs` and its control, `[302, 353)` and
-`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. The other twelve give the
-exact top span in the `expect` key `top_discord` (`{"start": ..., "end": ...}`); see the table
-below.
+`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. Of the other twelve,
+ten give the exact top span in the `expect` key `top_discord` (`{"start": ..., "end": ...}`),
+and two (`k = 3`) give all three rank-ordered spans in `rra_discords`; see the table below.
 
 The ecg0606 cases at windows 100 and 120 (PAA 4, alphabet 4, `NONE`, `seed = 0`) check, in
 each language:
@@ -241,19 +241,20 @@ region, and the case `rra_ecg_top_region_w150` records this as an expected failu
 
 Not checked:
 
-- the exact `start` and `end` of the top discord, outside the twelve cases that use `top_discord`;
+- the exact `start` and `end` of the top discord, outside the twelve cases that use `top_discord` or `rra_discords`;
 - whether index 430 lies strictly inside the RRA span;
 - the `rule_id` of the winning interval;
 - the exact `nn_distance`;
 - the distance-call count and the search trajectory;
-- multi-discord ordering beyond the primary region.
+- multi-discord ordering beyond the primary region, outside the two `k = 3` cases that pin all spans in `rra_discords`.
 
-Twelve cases use `top_discord` (PAA 4 and alphabet 4 in all twelve): eight RePair cases
-(seven under `EXACT` and one under `MINDIST`) pin the ruling of 2026-12-15 (see
-[Conventions](#conventions); each case file gives the spans at the pins before the ruling),
-`rra_ecg_multi_discord_repair` runs RePair under `NONE` with `k = 3`, and three cases set
-`params.grammar` to `"sequitur"` (one each under `NONE`, `EXACT` and `MINDIST`, each producing
-a top span distinct from RePair on the same input).
+Twelve cases pin exact spans (PAA 4 and alphabet 4 in all twelve; ten with `top_discord` and
+two with `rra_discords`): eight RePair cases (seven under `EXACT` and one under `MINDIST`)
+pin the ruling of 2026-12-15 (see [Conventions](#conventions); each case file gives the spans
+at the pins before the ruling), `rra_ecg_multi_discord_repair` runs RePair under `NONE` with
+`k = 3` (`rra_discords`), and three cases set `params.grammar` to `"sequitur"` (one each
+under `NONE`, `EXACT` with `k = 3` via `rra_discords`, and `MINDIST`, each producing a top
+span distinct from RePair on the same input).
 
 | Case | Window | Checks | Span |
 |------|-------:|--------|------|
@@ -265,8 +266,8 @@ a top span distinct from RePair on the same input).
 | `rra_rw300_seed152_w88_exact_short_head` | 88 | an uncovered stretch at the start, one point shorter than the window, is no candidate | `[178, 208)` |
 | `rra_rw300_seed30_w24_exact_tail_one_window` | 24 | an uncovered stretch at the end, one window long, is a candidate | `[276, 300)` |
 | `rra_rw300_seed152_exact_tail` | 30 | the same, 32 points long | `[268, 300)` |
-| `rra_ecg_multi_discord_repair` | 100 | multi-discord (`k = 3`, `NONE`, RePair) top span and count | `[431, 532)` |
-| `rra_ecg_exact_sequitur` | 100 | Sequitur grammar (`EXACT`, `k = 3`, vs RePair `[383, 494)`) | `[419, 524)` |
+| `rra_ecg_multi_discord_repair` | 100 | multi-discord (`k = 3`, `NONE`, RePair) all three spans in rank order | `[431, 532)`, `[318, 419)`, `[18, 119)` |
+| `rra_ecg_exact_sequitur` | 100 | Sequitur grammar (`EXACT`, `k = 3`, all three spans; vs RePair `[383, 494)`) | `[419, 524)`, `[1715, 1874)`, `[670, 784)` |
 | `rra_ecg_none_sequitur` | 60 | Sequitur grammar (`NONE`, `k = 1`, vs RePair `[357, 418)`) | `[431, 492)` |
 | `rra_ecg_mindist_sequitur` | 60 | Sequitur grammar (`MINDIST`, `k = 1`, vs RePair `[410, 477)`) | `[1425, 1503)` |
 
@@ -466,7 +467,9 @@ file.
 **Bumping a pin.**
 
 1. In `scripts/pin_versions.env`, set `<NAME>_REF` to the new commit and add a dated note
-   above the pins. The environment does not override a `_REF`.
+   above the pins. Exporting `<NAME>_REF` overrides the pin for one run without editing the
+   file; setting `<NAME>_DIR` to an existing git checkout builds it as is without fetching or
+   checking out.
 2. Run `./scripts/bootstrap.sh`, then `./scripts/run_all.sh`. An expected failure that the
    new commit fixes fails the run with `XPASS` until its xfail entry is edited.
 3. Run `.build/python-venv/bin/python scripts/export_goldens.py --check`. If a SAX or discord

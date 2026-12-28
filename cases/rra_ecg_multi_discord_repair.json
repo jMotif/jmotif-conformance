@@ -16,11 +16,20 @@
     "seed": 0
   },
   "expect": {
-    "top_discord": {
-      "start": 431,
-      "end": 532
-    },
-    "rra_discord_count": 3,
+    "rra_discords": [
+      {
+        "start": 431,
+        "end": 532
+      },
+      {
+        "start": 318,
+        "end": 419
+      },
+      {
+        "start": 18,
+        "end": 119
+      }
+    ],
     "rra_consensus_min_fraction": 0.5
   },
   "aligned": [
@@ -28,6 +37,6 @@
     "r",
     "python"
   ],
-  "description": "Pins top discord [431, 532) and count (k=3) for multi-discord RRA on ecg0606_1 under RePair and NONE numerosity reduction.",
+  "description": "Pins all three rank-ordered discord spans ([431, 532), [318, 419), [18, 119)) and count (k=3) for multi-discord RRA on ecg0606_1 under RePair and NONE numerosity reduction.",
   "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
 }

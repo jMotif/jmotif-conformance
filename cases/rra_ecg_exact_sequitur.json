@@ -17,11 +17,20 @@
     "grammar": "sequitur"
   },
   "expect": {
-    "top_discord": {
-      "start": 419,
-      "end": 524
-    },
-    "rra_discord_count": 3,
+    "rra_discords": [
+      {
+        "start": 419,
+        "end": 524
+      },
+      {
+        "start": 1715,
+        "end": 1874
+      },
+      {
+        "start": 670,
+        "end": 784
+      }
+    ],
     "rra_consensus_min_fraction": 0.5
   },
   "aligned": [
@@ -29,6 +38,6 @@
     "r",
     "python"
   ],
-  "description": "Pins top discord [419, 524) and count (k=3) for RRA with grammar='sequitur' under EXACT numerosity reduction on ecg0606_1 (RePair gives [383, 494)).",
+  "description": "Pins all three rank-ordered discord spans ([419, 524), [1715, 1874), [670, 784)) and count (k=3) for RRA with grammar='sequitur' under EXACT numerosity reduction on ecg0606_1 (RePair gives [383, 494)).",
   "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
 }

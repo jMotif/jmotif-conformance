@@ -11,13 +11,14 @@
         "expanded_rule_string": "bbbc bbbc bbbc bbbc bbbc bbbc"
       }
     ],
-    "decompress_equals_input": true
+    "decompress_equals_input": true,
+    "r0_no_repeated_digram": true
   },
   "aligned": [
     "java",
     "r",
     "python"
   ],
-  "description": "Pins Sequitur on a long real SAX string (ecg_sax_string.txt, 162 rule records including R0) across Java, R, and Python; omits r0_no_repeated_digram because R0 (345 tokens) contains four runs of three equal tokens (R17, R50, R53, R120), which r0_no_repeated_digram currently flags as overlapping repeats (issue #25).",
+  "description": "Pins Sequitur on a long real SAX string (ecg_sax_string.txt, 162 rule records including R0) across Java, R, and Python, including non-overlapping r0_no_repeated_digram on its 345-token R0.",
   "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
 }

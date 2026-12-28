@@ -955,6 +955,28 @@
           "type": "integer",
           "minimum": 0
         },
+        "rra_discords": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ]
+          }
+        },
         "rra_discords_in_region": {
           "type": "object",
           "additionalProperties": false,

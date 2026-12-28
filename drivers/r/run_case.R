@@ -66,22 +66,8 @@ repair_rules_from_grammar <- function(grammar) {
     input = r0_expanded,
     r0_rule_string = trimws(r0_rule),
     decompressed = trimws(r0_expanded),
-    r0_no_repeated_digram = r0_no_repeated_digram(r0_rule),
     rules = rules
   )
-}
-
-r0_no_repeated_digram <- function(r0_rule_string) {
-  text <- trimws(as.character(r0_rule_string)[1])
-  if (!nzchar(text)) {
-    return(TRUE)
-  }
-  tokens <- strsplit(text, "\\s+")[[1]]
-  if (length(tokens) < 2) {
-    return(TRUE)
-  }
-  digrams <- paste(tokens[-length(tokens)], tokens[-1], sep = " ")
-  !any(duplicated(digrams))
 }
 
 load_ucr_data <- function(path) {

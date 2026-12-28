@@ -8,6 +8,11 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Optional `expect.rra_discords` check** in `schema/case.schema.json` and
+  `scripts/verify_output.py` verifying every rank-ordered RRA span (and count) on each aligned
+  port, enabled on `rra_ecg_multi_discord_repair` and `rra_ecg_exact_sequitur` in place of
+  their redundant `top_discord` and `rra_discord_count` keys. 341 harness unit tests, up from
+  305.
 - **Three known-difference cases with `xfail` on `r`** (each passing on Java and Python,
   failing as expected on R until jmotif-R 1.5.0; `310 checks: 304 passed, 0 failed, 6 expected
   failures`; 305 harness unit tests):
@@ -345,6 +350,32 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **Overlapping triple runs no longer fail `r0_no_repeated_digram` (issue #25).**
+  `scripts/repair_lib.py` now counts only non-overlapping occurrences of a digram, so a triple
+  run `x x x` (such as `a a a`, which Sequitur does not compress into a rule) passes while
+  `x x x x`, `x x y x x`, `a b a b` and `a b c a b` still fail. Removed the unused
+  `r0_no_repeated_digram` field and its computation from all three drivers' output (the
+  verifier computes it from R0), and enabled `r0_no_repeated_digram: true` on
+  `sequitur_ecg_sax`.
+- **`bootstrap.sh` leaves existing user working copies untouched and honours exported `_REF`
+  overrides (issue #26).** `scripts/pin_versions.env` uses `${<NAME>_REF:-<sha>}` for all six
+  pins (so an unset or empty exported `_REF` falls back to the pin). When a `<NAME>_DIR`
+  points at an existing git checkout outside `.build/checkouts/`, `scripts/bootstrap.sh` logs
+  that the pin is not applied and builds that checkout as is; clones under `.build/checkouts/`
+  still check out moved pins, and a missing or empty `<NAME>_DIR` is cloned at the pin.
+- **Full right-hand-side grammar checks run in all three languages (issue #27).** Emptied
+  `RULE_NAMES_AS_RHS` in `scripts/verify_output.py` (at the current pins, both `jmotif-R` and
+  `saxpy` return real right-hand sides for RePair and Sequitur). All 9 non-error RePair and
+  Sequitur cases now run full recursive RHS expansion checks on Java, R and Python with no
+  `(per-rule expansions unchecked)` notes.
+- **Missing `discords` key fails empty-list discord checks.** `verify()` in
+  `scripts/verify_output.py` now requires `actual["discords"]` to be a list instead of
+  defaulting a missing key to `[]`, so `{}` fails `discord_bruteforce_constant` and
+  `discord_bruteforce_no_nonoverlap`.
+- **Non-numeric `accuracy` and `error` values fail their check instead of crashing `verify()`.**
+  `scripts/verify_output.py` checks `_is_number()` before calling `float()` in the `accuracy`
+  and `error` branch (matching the `cosines` branch), so a non-number such as R jsonlite's
+  `"NA"` reports a check failure rather than raising `ValueError`.
 - **Harness tests for the discord, `load_env` and Java argument code (CONF-10).** The 147
   unit tests passed with the discord position check disabled, with the `nn_distance` check
   disabled, with `load_env` no longer resolving `${NAME:-default}`, and with `java_args`
