@@ -1,0 +1,34 @@
+{
+  "id": "rra_ecg_exact_sequitur",
+  "series": "datasets/ecg0606_1.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "rra_discord",
+  "params": {
+    "window": 100,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 3,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT",
+    "seed": 0,
+    "grammar": "sequitur"
+  },
+  "expect": {
+    "top_discord": {
+      "start": 419,
+      "end": 524
+    },
+    "rra_discord_count": 3,
+    "rra_consensus_min_fraction": 0.5
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins top discord [419, 524) and count (k=3) for RRA with grammar='sequitur' under EXACT numerosity reduction on ecg0606_1 (RePair gives [383, 494)).",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

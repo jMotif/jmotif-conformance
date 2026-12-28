@@ -24,10 +24,8 @@ from case_lib import (  # noqa: E402
 from repair_lib import normalize_repair_output  # noqa: E402
 
 
-def run_repair(sax_string: str) -> dict:
-    from saxpy.repair import str_to_repair_grammar
-
-    grammar = str_to_repair_grammar(sax_string)
+def _run_grammar(sax_string: str, grammar_fn) -> dict:
+    grammar = grammar_fn(sax_string)
     rules = []
     for rid in sorted(grammar.keys()):
         rule = grammar[rid]
@@ -45,6 +43,18 @@ def run_repair(sax_string: str) -> dict:
             "rules": rules,
         }
     )
+
+
+def run_repair(sax_string: str) -> dict:
+    from saxpy.repair import str_to_repair_grammar
+
+    return _run_grammar(sax_string, str_to_repair_grammar)
+
+
+def run_sequitur(sax_string: str) -> dict:
+    from saxpy.sequitur import str_to_sequitur_grammar
+
+    return _run_grammar(sax_string, str_to_sequitur_grammar)
 
 
 def double_bits(value: float) -> str:
@@ -81,6 +91,9 @@ def run_case(case: dict) -> dict:
 
     if op == "repair":
         return run_repair(load_sax_string(case, repo_root()))
+
+    if op == "sequitur":
+        return run_sequitur(load_sax_string(case, repo_root()))
 
     if op == "saxvsm_classify":
         from saxpy.saxvsm import classify_series, train_tfidf
@@ -136,6 +149,7 @@ def run_case(case: dict) -> dict:
             znorm_threshold=params["threshold"],
             num_discords=params["num_discords"],
             random_state=params.get("seed", 0),
+            grammar=params.get("grammar", "repair"),
         )
         hot = find_discords_hotsax(
             series,

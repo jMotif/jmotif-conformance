@@ -532,6 +532,12 @@
         },
         "seed": {
           "type": "integer"
+        },
+        "grammar": {
+          "enum": [
+            "repair",
+            "sequitur"
+          ]
         }
       },
       "required": [

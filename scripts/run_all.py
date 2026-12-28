@@ -91,6 +91,8 @@ def java_rra_args(case: dict, root: Path) -> list[str]:
             str(params.get("seed", 0)),
         ]
     )
+    if "grammar" in params:
+        args.extend(["--grammar", params["grammar"]])
     return args
 
 

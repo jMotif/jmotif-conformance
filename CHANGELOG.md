@@ -8,6 +8,21 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Sequitur across Java, R and Python**:
+  - `drivers/python/run_case.py` (sharing the grammar helper between `run_repair` and
+    `run_sequitur`) and `drivers/r/run_case.R` now handle `operation = "sequitur"` via
+    `str_to_sequitur_grammar` and pass optional `params.grammar` (`"repair"` | `"sequitur"`)
+    to `find_discords_rra`.
+  - `drivers/java/RRAConformanceRunner.java` now accepts `--grammar` (default `"repair"`),
+    running `SequiturFactory.runSequitur` and `SequiturFactory.updateRuleIntervals` when set to
+    `"sequitur"`, and `scripts/run_all.py` passes `params.grammar` on when present.
+  - `schema/case.schema.json` adds optional `params.grammar` (`"repair"` | `"sequitur"`) to
+    `params_rra`.
+  - Four new cases: `sequitur_ecg_sax` (long real SAX string, 162 rule records including R0),
+    `rra_ecg_exact_sequitur` (`EXACT`, `w = 100`, `k = 3`, top span `[419, 524)` vs RePair's
+    `[383, 494)`), `rra_ecg_none_sequitur` (`NONE`, `w = 60`, `k = 1`, `[431, 492)` vs
+    RePair's `[357, 418)`), and `rra_ecg_mindist_sequitur` (`MINDIST`, `w = 60`, `k = 1`,
+    `[1425, 1503)` vs RePair's `[410, 477)`).
 - **20 cross-language conformance cases** covering behaviours where Java, R and Python already
   agree at the new pins (67 new checks, all passing; `280 checks: 277 passed, 0 failed, 3
   expected failures; 6 skipped (implementation not aligned)`; 288 harness unit tests):
@@ -151,6 +166,12 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **Existing Sequitur cases aligned to Java, R and Python.** `cases/sequitur_nmw2.json`,
+  `cases/sequitur_nmw3.json` and `cases/sequitur_paper.json` are now aligned to
+  `["java", "r", "python"]` (previously `["java"]`) with `generated_by` updated and
+  `sequitur_nmw3`'s description noting that RePair and Sequitur coincide on that string; the 6
+  skipped checks are gone (`301 checks: 298 passed, 0 failed, 3 expected failures`; 294
+  harness unit tests).
 - **All six upstream pins move to current master heads (2026-12-28):** `jmotif-sax` to
   `c44aaa7` (2.1.1-SNAPSHOT, README), `jmotif-gi` to `0ecbc12` (2.2.1-SNAPSHOT, README),
   `sax-vsm` to `b3be950` (README, surefire bump), `grammarviz2` to `10ce2b0` (after 3.2.0;

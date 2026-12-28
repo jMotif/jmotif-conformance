@@ -11,6 +11,6 @@
     "decompress_equals_input": true,
     "r0_no_repeated_digram": true
   },
-  "aligned": ["java"],
-  "generated_by": "jMotif/GI 50b30ae (Sequitur is Java-only; single-impl tier A)"
+  "aligned": ["java", "r", "python"],
+  "generated_by": "jMotif/GI 50b30ae (shared RePair paper string)"
 }

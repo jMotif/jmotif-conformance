@@ -14,6 +14,7 @@
     "decompress_equals_input": true,
     "r0_no_repeated_digram": true
   },
-  "aligned": ["java"],
-  "generated_by": "jMotif/GI 50b30ae (Nevill-Manning & Witten paper grammar; Java-only)"
+  "aligned": ["java", "r", "python"],
+  "description": "Nevill-Manning & Witten grammar on datasets/sequitur_nmw3.txt; Sequitur and RePair produce the same grammar on this string.",
+  "generated_by": "jMotif/GI 50b30ae (Nevill-Manning & Witten paper grammar)"
 }

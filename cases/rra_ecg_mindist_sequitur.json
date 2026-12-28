@@ -1,0 +1,34 @@
+{
+  "id": "rra_ecg_mindist_sequitur",
+  "series": "datasets/ecg0606_1.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "rra_discord",
+  "params": {
+    "window": 60,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 1,
+    "threshold": 0.01,
+    "nr_strategy": "MINDIST",
+    "seed": 0,
+    "grammar": "sequitur"
+  },
+  "expect": {
+    "top_discord": {
+      "start": 1425,
+      "end": 1503
+    },
+    "rra_discord_count": 1,
+    "rra_consensus_min_fraction": 0.5
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins top discord [1425, 1503) and count (k=1) for RRA with grammar='sequitur' under MINDIST numerosity reduction on ecg0606_1 at window 60 (RePair gives [410, 477)).",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

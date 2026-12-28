@@ -72,7 +72,7 @@ to the current directory or to `cases/`.
 The run prints one line per check: `OK`, `FAIL`, `XFAIL` for an expected failure, `XPASS` for
 an expected failure that passed, `SKIP` for an implementation the case is not aligned to. It
 ends with the totals, which at the current pins read
-`280 checks: 277 passed, 0 failed, 3 expected failures; 6 skipped (implementation not aligned)`.
+`301 checks: 298 passed, 0 failed, 3 expected failures`.
 The run exits non-zero when a check fails; when a case is malformed (an unknown `expect` key,
 a missing or empty `aligned` list, an unknown language name); when an expected failure passes
 and every check listed for it ran; or when no check ran.
@@ -122,14 +122,14 @@ holds no list of either.
 
 ## What is checked
 
-Every operation runs on Java, R, and Python, except Sequitur, which has only a Java
-implementation. Cases fall into two tiers by how closely the implementations can agree:
+Every operation runs on Java, R, and Python. Cases fall into two tiers by how closely the
+implementations can agree:
 
 - **Tier A, exact.** Deterministic outputs are compared value for value (integer positions
   and strings exactly; floats within an absolute tolerance).
 - **Tier B, region level.** RRA takes its candidates from grammar-rule intervals of varying
   length, so exact spans can differ between implementations; most cases assert agreement on
-  the anomaly region, and nine pin the exact top span (see
+  the anomaly region, and twelve pin the exact top span (see
   [RRA region checks](#rra-region-checks)).
 
 | Operation | Tier | Checked | Tolerance or criterion |
@@ -139,9 +139,9 @@ implementation. Cases fall into two tiers by how closely the implementations can
 | `discord_bruteforce` | A | discord `position`; `nn_distance`; the number of discords (none on a repeated pattern) | `nn_distance` 1e-6 (1e-15 in the `sine_eps` cases) |
 | `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; the number of discords. On the eleven inputs the two operations share, the goldens equal the brute-force goldens. | `nn_distance` 1e-6 (1e-15 in the `sine_eps` cases) |
 | `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string and rules on short inputs (tie-free and first-occurrence tie-breaking) | exact |
-| `sequitur` (Java only) | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
+| `sequitur` | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
 | `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF (`NONE`, `EXACT`, `MINDIST`), Gun_Point and a synthetic NaN-imputation dataset | `accuracy` 1e-12 |
-| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact span in nine cases |
+| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact span in twelve cases |
 
 Each case file in `cases/` names its dataset (under `datasets/`), its parameters, and the
 implementations it applies to (`aligned`). `schema/case.schema.json` describes the format,
@@ -152,7 +152,8 @@ and `repair_paper` (which also pins the expansion of rule 4), and
 `repair_frequency_tie_first_occ` (which pins R0 and all three rules under first-occurrence
 tie-breaking). On long SAX strings the cases check the decompression round-trip and the
 no-repeated-digram guarantee on R0 instead of per-rule IDs. The Sequitur goldens are the
-grammars from the Nevill-Manning & Witten paper plus the shared RePair paper string.
+grammars from the Nevill-Manning & Witten paper, the shared RePair paper string, and
+`sequitur_ecg_sax` on `datasets/ecg_sax_string.txt`.
 
 The harness expands each grammar itself and compares the result with the input it loaded
 from the case. For Java it expands R0 recursively through each rule's right-hand side
@@ -213,11 +214,11 @@ differently and a shared text such as `"NaN"` would also match an unrelated erro
 ### RRA region checks
 
 RRA (Rare Rule Anomaly) is exact over its candidate set; the candidates come from the grammar,
-so RRA can miss a discord that brute force finds. The suite has sixteen RRA cases, and at the
-current pins Java, R and Python report the same result in all sixteen. Seven assert overlap,
+so RRA can miss a discord that brute force finds. The suite has nineteen RRA cases, and at the
+current pins Java, R and Python report the same result in all nineteen. Seven assert overlap,
 not equal spans: they give `[431, 532)` and `[430, 551)` on ecg0606 at windows 100 and 120,
 `[2042, 2199)` at window 150, `[283, 386)` on `rra_nan_runs` and its control, `[302, 353)` and
-`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. The other nine give the
+`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. The other twelve give the
 exact top span in the `expect` key `top_discord` (`{"start": ..., "end": ...}`); see the table
 below.
 
@@ -239,17 +240,19 @@ region, and the case `rra_ecg_top_region_w150` records this as an expected failu
 
 Not checked:
 
-- the exact `start` and `end` of the top discord, outside the nine cases that use `top_discord`;
+- the exact `start` and `end` of the top discord, outside the twelve cases that use `top_discord`;
 - whether index 430 lies strictly inside the RRA span;
 - the `rule_id` of the winning interval;
 - the exact `nn_distance`;
 - the distance-call count and the search trajectory;
 - multi-discord ordering beyond the primary region.
 
-Nine cases use `top_discord` (all under RePair, PAA 4 and alphabet 4): seven under `EXACT` and
-one under `MINDIST` pin the ruling of 2026-12-15 (see [Conventions](#conventions); each case
-file gives the spans at the pins before the ruling), and `rra_ecg_multi_discord_repair` runs
-under `NONE` with `k = 3`.
+Twelve cases use `top_discord` (PAA 4 and alphabet 4 in all twelve): eight RePair cases
+(seven under `EXACT` and one under `MINDIST`) pin the ruling of 2026-12-15 (see
+[Conventions](#conventions); each case file gives the spans at the pins before the ruling),
+`rra_ecg_multi_discord_repair` runs RePair under `NONE` with `k = 3`, and three cases set
+`params.grammar` to `"sequitur"` (one each under `NONE`, `EXACT` and `MINDIST`, each producing
+a top span distinct from RePair on the same input).
 
 | Case | Window | Checks | Span |
 |------|-------:|--------|------|
@@ -261,11 +264,17 @@ under `NONE` with `k = 3`.
 | `rra_rw300_seed152_w88_exact_short_head` | 88 | an uncovered stretch at the start, one point shorter than the window, is no candidate | `[178, 208)` |
 | `rra_rw300_seed30_w24_exact_tail_one_window` | 24 | an uncovered stretch at the end, one window long, is a candidate | `[276, 300)` |
 | `rra_rw300_seed152_exact_tail` | 30 | the same, 32 points long | `[268, 300)` |
-| `rra_ecg_multi_discord_repair` | 100 | multi-discord (`k = 3`, `NONE`) top span and count | `[431, 532)` |
+| `rra_ecg_multi_discord_repair` | 100 | multi-discord (`k = 3`, `NONE`, RePair) top span and count | `[431, 532)` |
+| `rra_ecg_exact_sequitur` | 100 | Sequitur grammar (`EXACT`, `k = 3`, vs RePair `[383, 494)`) | `[419, 524)` |
+| `rra_ecg_none_sequitur` | 60 | Sequitur grammar (`NONE`, `k = 1`, vs RePair `[357, 418)`) | `[431, 492)` |
+| `rra_ecg_mindist_sequitur` | 60 | Sequitur grammar (`MINDIST`, `k = 1`, vs RePair `[410, 477)`) | `[1425, 1503)` |
 
-The Java driver builds its candidate intervals as GrammarViz's RePair RRA path does: rule
-intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules` with the SAX window,
-as the GrammarViz CLI calls it. That adds every uncovered run of at least `max(2, paa)` points,
+The Java driver selects its grammar from optional `params.grammar` (`"repair"` by default,
+or `"sequitur"`, forwarded via `--grammar`): RePair builds rule intervals with
+`RePairFactory.buildGrammar` and `RePairGrammar.buildIntervals`, while Sequitur runs
+`SequiturFactory.runSequitur` and `SequiturFactory.updateRuleIntervals`. Both paths then call
+`RRAIntervalBuilder.buildFromGrammarRules` with the SAX window, as the GrammarViz CLI calls
+it. That adds every uncovered run of at least `max(2, paa)` points,
 or of at least `max(2, paa, window)` points when the run touches either end of the series. The
 driver and the two benchmark drivers need a GrammarViz after 3.1.0
 (GrammarViz2/grammarviz2_src#107). Like the GrammarViz CLI, the driver imputes NaN first, with

@@ -214,6 +214,7 @@ _PARAMS = {
     "threshold": 0.01,
     "nr_strategy": "EXACT",
     "seed": 7,
+    "grammar": "sequitur",
 }
 _LOGGING = "-Dlogback.configurationFile=/r/drivers/java/logback-drivers.xml"
 _SERIES = {"--series": "datasets/x.csv", "--slice-start": "10", "--slice-end": "900"}
@@ -255,7 +256,7 @@ def _options(args: list[str]) -> dict[str, str]:
             "rra_discord",
             ["java", _LOGGING, "-cp", "rra-cp", "RRAConformanceRunner"],
             {**_SERIES, **_SAX, "--num-discords": "2", "--threshold": "0.01",
-             "--nr-strategy": "EXACT", "--seed": "7"},
+             "--nr-strategy": "EXACT", "--seed": "7", "--grammar": "sequitur"},
         ),
         (
             "saxvsm_classify",
@@ -265,6 +266,7 @@ def _options(args: list[str]) -> dict[str, str]:
         ),
         ("repair", [*_RUNNER, "repair"], {"--sax-string-file": "datasets/s.txt"}),
         ("sequitur", [*_RUNNER, "sequitur"], {"--sax-string-file": "datasets/s.txt"}),
+        ("interpolate_nan", [*_RUNNER, "interpolate_nan"], {"--values": "1.0,NaN,3.0"}),
     ],
 )
 def test_java_args_pass_every_parameter(operation, prefix, options, monkeypatch):
@@ -278,11 +280,27 @@ def test_java_args_pass_every_parameter(operation, prefix, options, monkeypatch)
         "train": "datasets/train.txt",
         "test": "datasets/test.txt",
         "sax_string_file": "datasets/s.txt",
+        "values": ["1.0", "NaN", "3.0"],
         "params": dict(_PARAMS),
     }
     args = java_args(case, Path("/r"))
     assert args[: len(prefix)] == prefix
     assert _options(args[len(prefix) :]) == {"--repo-root": "/r", **options}
+
+
+def test_java_rra_args_omits_grammar_when_absent(monkeypatch):
+    """--grammar is omitted when params has no grammar key (driver defaults to repair)."""
+    monkeypatch.setenv("JAVA_RRA_CLASSPATH", "rra-cp")
+    case = {
+        "operation": "rra_discord",
+        "series": "datasets/x.csv",
+        "slice": [0, None],
+        "params": {k: v for k, v in _PARAMS.items() if k != "grammar"},
+    }
+    prefix = ["java", _LOGGING, "-cp", "rra-cp", "RRAConformanceRunner"]
+    args = java_args(case, Path("/r"))
+    assert args[: len(prefix)] == prefix
+    assert "--grammar" not in _options(args[len(prefix) :])
 
 
 def test_options_reject_a_repeated_option():

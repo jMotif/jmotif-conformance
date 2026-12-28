@@ -206,6 +206,14 @@ run_case <- function(case, root) {
     return(result)
   }
 
+  if (op == "sequitur") {
+    sax_string <- load_sax_string(case, root)
+    grammar <- str_to_sequitur_grammar(sax_string)
+    result <- repair_rules_from_grammar(grammar)
+    result$input <- sax_string
+    return(result)
+  }
+
   if (op == "saxvsm_classify") {
     return(run_saxvsm_classify(case, root))
   }
@@ -214,6 +222,7 @@ run_case <- function(case, root) {
 
   if (op == "rra_discord") {
     seed <- if (is.null(params$seed)) -1L else as.integer(params$seed)
+    grammar <- if (is.null(params$grammar)) "repair" else params$grammar
     discords <- find_discords_rra(
       series,
       params$window,
@@ -222,7 +231,8 @@ run_case <- function(case, root) {
       nr_strategy_r(params$nr_strategy),
       params$threshold,
       params$num_discords,
-      seed
+      seed,
+      grammar = grammar
     )
     hot <- find_discords_hotsax(
       series,
