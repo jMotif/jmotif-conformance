@@ -11,14 +11,14 @@ implementation. The suite is for the maintainers of the three implementations an
 who wants to check that they agree.
 
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. jmotif-sax is pinned to 2.1.0 (2026-12-06) and jmotif-gi to 2.2.0 (2026-12-07).
-jmotif-R and saxpy are pinned to the master commits that merged the RRA ruling of 2026-12-15
-(jMotif/jmotif-R#75, seninp/saxpy#60: d6d02db and 6dbaa8d), GrammarViz to master 2d00ae8, one
-test-plugin bump after its merge of the ruling (GrammarViz2/grammarviz2_src#107, 6402ec8), and
-SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0); none of these four
-pins is in a release yet. jmotif-R is on
-[CRAN](https://cran.r-project.org/package=jmotif) as `jmotif`, and saxpy on
-[PyPI](https://pypi.org/project/saxpy/).
+reproducible. All six were pinned on 2026-12-28 to master commits: jmotif-sax `c44aaa7`
+(2026-12-18, 2.1.1-SNAPSHOT), jmotif-gi `0ecbc12` (2026-12-18, 2.2.1-SNAPSHOT), SAX-VSM
+`b3be950` (2026-12-18), GrammarViz `10ce2b0` (2026-12-23, after 3.2.0), jmotif-R `e30ef17`
+(2026-12-22, after 1.4.0; includes Sequitur and the RRA `grammar` argument from
+jMotif/jmotif-R#77) and saxpy `4a7ae0a` (2026-12-23, after 2.5.0; includes Sequitur and the
+RRA `grammar` argument from seninp/saxpy#63 and RePair reserved tokens from
+seninp/saxpy#73). jmotif-R is on [CRAN](https://cran.r-project.org/package=jmotif) as
+`jmotif`, and saxpy on [PyPI](https://pypi.org/project/saxpy/).
 
 **The jMotif SAX stack:** [jmotif-sax](https://github.com/jMotif/SAX) (Java: SAX, HOT-SAX, EMMA) · [jmotif-gi](https://github.com/jMotif/GI) (Java: Sequitur, RePair) · [sax-vsm](https://github.com/jMotif/sax-vsm_classic) (Java: SAX-VSM) · [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src) (Java: GUI, RRA) · [jmotif-R](https://github.com/jMotif/jmotif-R) (R) · [saxpy](https://github.com/seninp/saxpy) (Python) · **jmotif-conformance** (shared tests)
 
@@ -94,7 +94,7 @@ The cases assume the rules below. In the last column, **2.0** means that jmotif-
 saxpy 2.0.0 and jmotif-R 1.3.0 introduced the rule. **2026-12** means that the rule holds
 across the stack since the releases of 2026-12-06 and 2026-12-07: jmotif-sax 2.1.0, jmotif-gi
 2.2.0, GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0. **Masters** means the pinned master
-commits of GrammarViz, jmotif-R and saxpy, not yet released.
+commits of GrammarViz (since 3.2.0), jmotif-R (after 1.4.0) and saxpy (since 2.5.0).
 
 | Rule, and the cases that pin it | Since |
 |---------------------------------|-------|
@@ -156,11 +156,10 @@ Nevill-Manning & Witten paper plus the shared RePair paper string.
 The harness expands each grammar itself and compares the result with the input it loaded
 from the case. For Java it expands R0 recursively through each rule's right-hand side
 (`rule_string`) and also checks that every rule's `expanded_rule_string` follows from its
-right-hand side. saxpy gives each rule's own name as its `rule_string`. For Python the
-harness therefore expands R0 one level, through each rule's `expanded_rule_string`. It cannot
-check the rules' own expansions, and the check prints `OK (per-rule expansions unchecked)`.
-jmotif-R did the same until 1.4.0 (finding R-4) and now returns each rule's right-hand side,
-as Java does; the harness still checks R as it checks Python.
+right-hand side. Earlier releases of saxpy (before 2.5.0) and jmotif-R (before 1.4.0,
+finding R-4) gave each rule's own name as its `rule_string`; the harness still expands R0 one
+level for R and Python, through each rule's `expanded_rule_string`, and prints
+`OK (per-rule expansions unchecked)`.
 
 ### NaN imputation
 
@@ -329,7 +328,7 @@ comparable (fixed-window z-normalization against length-normalized grammar spans
 were generated on 2026-12-03 on an AMD Ryzen 9 5950X, one run per row, at the commits just
 before the jmotif-sax 2.0.3 and GrammarViz 3.0.6 releases; those release commits change only
 version numbers and docs. They have not been regenerated for the current pins. In three runs
-at the current pins on 2026-12-21, on two cores of the same CPU model while other jobs used
+at the pins of 2026-12-21, on two cores of the same CPU model while other jobs used
 the machine, HOT-SAX was again faster on every row (RRA 1.63× to 5.84× slower).
 
 Regenerate after stack upgrades with `./scripts/bench_rra_hotsax.sh --update-readme` (run
@@ -391,7 +390,7 @@ the series from `<dir>/datasets/<file>`; the long real series below come from
 
 The block below is hand-written. It was measured on 2026-07-26 on Apple Silicon at jmotif-gi
 commit `21b8ca9`, before jmotif-gi 2.1.0 and 2.2.0 and GrammarViz 3.1.0, and has not been
-re-measured. One run of two of the five series at the current pins on 2026-12-21 (x86-64, two
+re-measured. One run of two of the five series at the pins of 2026-12-21 (x86-64, two
 cores of a shared machine) had Sequitur inferring the grammar 1.8 to 4.7 times faster than
 RePair on mitdbx_108 and 1.8 to 5.3 times faster on dutch_power_demand, with 1.01 to 1.36
 times as many rules. The top discord had the same position under both algorithms in 3 of 6

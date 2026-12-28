@@ -129,6 +129,15 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **All six upstream pins move to current master heads (2026-12-28):** `jmotif-sax` to
+  `c44aaa7` (2.1.1-SNAPSHOT, README), `jmotif-gi` to `0ecbc12` (2.2.1-SNAPSHOT, README),
+  `sax-vsm` to `b3be950` (README, surefire bump), `grammarviz2` to `10ce2b0` (after 3.2.0;
+  RRA threshold/HOTSAX checks and bounded CLI/IO), `jmotif-R` to `e30ef17` (Sequitur and RRA
+  `grammar` argument in #77, internal header cleanup in #79), and `saxpy` to `4a7ae0a`
+  (after 2.5.0; Sequitur and RRA `grammar` argument in #63, RRA tie-break in #65, RePair
+  reserved tokens and O(1) occurrence removal in #73). Conformance results are unchanged from
+  the previous pins (`213 checks: 210 passed, 0 failed, 3 expected failures; 6 skipped
+  (implementation not aligned)`), and no golden changed (`export_goldens.py --check`).
 - **GrammarViz, jmotif-R and saxpy pins move to the master merges of the RRA ruling of
   2026-12-15**: GrammarViz2/grammarviz2_src#107 (6402ec8; pinned at 2d00ae8, which adds a
   test-plugin bump), jMotif/jmotif-R#75 (d6d02db) and seninp/saxpy#60 (6dbaa8d), none
