@@ -35,7 +35,7 @@
   "xfail": {
     "reason": "jmotif-R bags_to_tfidf constructs a DataFrame with check.names=TRUE, renaming numeric and non-syntactic class labels ('1' to 'X1', '2' to 'X2', 'class-3' to 'class.3'); fixed in jmotif-R 1.5.0.",
     "findings": [
-      "R-TFIDF-LABELS"
+      "R-31"
     ],
     "checks": [
       "r"

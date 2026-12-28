@@ -17,15 +17,15 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   failing as expected on R until jmotif-R 1.5.0; `310 checks: 304 passed, 0 failed, 6 expected
   failures`; 305 harness unit tests):
   - `saxvsm_cosine_oov` (new operation `saxvsm_cosine`, `expect.cosines`, `tolerance.cosine`
-    `1e-15`, finding `R-COSINE-NORM`): pins cosine similarity when the query bag has an unseen
+    `1e-15`, finding `R-30`): pins cosine similarity when the query bag has an unseen
     word and an IDF-dismissed word; Java and saxpy use the full query bag norm (`c1 = 2/3`),
     while jmotif-R `cosine_sim` omits words outside `tfidf$words` (`c1 = 1.0`, decided
     2026-12-28 to align in jmotif-R 1.5.0).
-  - `saxvsm_tfidf_numeric_labels` (operation `saxvsm_cosine`, finding `R-TFIDF-LABELS`): pins
+  - `saxvsm_tfidf_numeric_labels` (operation `saxvsm_cosine`, finding `R-31`): pins
     class-label preservation (`["1", "2", "class-3"]`) and cosines; jmotif-R `bags_to_tfidf`
     renames them to `["X1", "X2", "class.3"]` until jmotif-R 1.5.0.
   - `repair_reserved_tokens` (`operation = "repair"`, `expect.raises` now allowed on `repair`
-    and `IllegalArgumentException` caught in `ConformanceRunner`, finding `R-80`): pins
+    and `IllegalArgumentException` caught in `ConformanceRunner`, finding `R-29`): pins
     rejection of the reserved token `'R1'` at position 1 in RePair; jmotif-R accepts it until
     jmotif-R 1.5.0 (`jMotif/jmotif-R#80`).
   - While these `xfail` entries stand, any failure of the R check counts as expected (a crash

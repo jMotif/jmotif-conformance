@@ -307,8 +307,8 @@ xfail entry is an error like any other.
 At the current pins four cases are expected failures: `rra_ecg_top_region_w150` (CONF-33)
 fails in Java, R and Python (see [RRA region checks](#rra-region-checks); the three spans
 agree, so its consensus check passes), and three cases fail on R only until jmotif-R 1.5.0:
-`saxvsm_cosine_oov` (R-COSINE-NORM), `saxvsm_tfidf_numeric_labels` (R-TFIDF-LABELS) and
-`repair_reserved_tokens` (R-80).
+`saxvsm_cosine_oov` (R-30), `saxvsm_tfidf_numeric_labels` (R-31) and
+`repair_reserved_tokens` (R-29).
 
 ## Regenerating goldens
 
