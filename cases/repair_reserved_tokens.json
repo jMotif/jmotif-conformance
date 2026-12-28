@@ -18,7 +18,7 @@
     "python"
   ],
   "xfail": {
-    "reason": "RePair in jmotif-R accepts the reserved token 'R1' (jMotif/jmotif-R#80) instead of rejecting it like jmotif-gi and saxpy; fixed in jmotif-R 1.5.0.",
+    "reason": "RePair in jmotif-R accepts the reserved token 'R1' (jMotif/jmotif-R#80) instead of rejecting it like jmotif-gi and saxpy; jmotif-R 1.5.0 is to reject it.",
     "findings": [
       "R-29"
     ],
