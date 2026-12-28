@@ -35,7 +35,7 @@
   "xfail": {
     "reason": "jmotif-R cosine_sim leaves words outside the TF-IDF model out of the query bag norm (gives c1=1.0 instead of 2/3); decided 2026-12-28: jmotif-R 1.5.0 changes to agree with Java and saxpy.",
     "findings": [
-      "R-COSINE-NORM"
+      "R-30"
     ],
     "checks": [
       "r"
