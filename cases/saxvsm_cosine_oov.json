@@ -1,0 +1,46 @@
+{
+  "id": "saxvsm_cosine_oov",
+  "operation": "saxvsm_cosine",
+  "params": {
+    "train_bags": {
+      "c1": {
+        "a": 3,
+        "b": 1
+      },
+      "c2": {
+        "b": 1,
+        "c": 3
+      }
+    },
+    "test_bag": {
+      "a": 2,
+      "b": 1,
+      "unseen": 2
+    }
+  },
+  "expect": {
+    "cosines": {
+      "c1": 0.6666666666666666,
+      "c2": 0.0
+    },
+    "tolerance": {
+      "cosine": 1e-15
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "xfail": {
+    "reason": "jmotif-R cosine_sim leaves words outside the TF-IDF model out of the query bag norm (gives c1=1.0 instead of 2/3); decided 2026-12-28: jmotif-R 1.5.0 changes to agree with Java and saxpy.",
+    "findings": [
+      "R-COSINE-NORM"
+    ],
+    "checks": [
+      "r"
+    ]
+  },
+  "description": "Pins cosine similarity on a small TF-IDF model when the query bag contains an unseen word and an IDF-dismissed word.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

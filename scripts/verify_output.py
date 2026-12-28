@@ -20,6 +20,7 @@ CHECK_KEYS = {
     "error",
     "correct",
     "total",
+    "cosines",
     "discords",
     "sax_windows",
     "sax_window_count",
@@ -30,6 +31,7 @@ CHECK_KEYS = {
     "rra_overlaps_hotsax_window",
     "rra_ground_truth",
     "rra_discord_count",
+    "rra_discords",
     "rra_discords_in_region",
     "interpolated",
     "raises",
@@ -47,7 +49,7 @@ BOOLEAN_KEYS = {
     "interpolated_bits_agree",
 }
 _NESTED_KEYS = {
-    "tolerance": {"nn_distance", "accuracy"},
+    "tolerance": {"nn_distance", "accuracy", "cosine"},
     "top_discord": {"start", "end"},
     "rra_ground_truth": {"start", "end", "min_overlap_fraction"},
     "rra_discords_in_region": {"start", "end"},
@@ -57,16 +59,15 @@ _ITEM_KEYS = {
     "rules": {"rule_id", "rule_string", "expanded_rule_string"},
     "discords": {"position", "nn_distance"},
     "sax_windows": {"index", "word"},
+    "rra_discords": {"start", "end"},
 }
 
-# TODO: saxpy (saxpy/repair.py:298 at 8aa2b4c; no finding id yet) and jmotif-R (finding
-# R-4; src/repair_rule.cpp:3-5 at dd3e7e8) report each rule k >= 1 with its own name as
-# rule_string ("R1" -> "R1"), so the harness cannot expand those rules from right-hand
-# sides. For these implementations verify() expands R0's rule_string one level, through
-# each rule's expanded_rule_string, and compares that with the input; whether each rule's
-# expansion follows from its right-hand side stays unchecked. Remove an implementation
-# from this set once its library exposes right-hand sides.
-RULE_NAMES_AS_RHS = {"python", "r"}
+# Implementations whose library reports each rule k >= 1 with its own name as rule_string
+# ("R1" -> "R1"), so the harness cannot expand those rules from right-hand sides and must
+# fall back to expanding R0 one level through each rule's expanded_rule_string. Empty at
+# the current pins: Java, jmotif-R (since 1.4.0) and saxpy (since 2.5.0) all expose
+# right-hand sides.
+RULE_NAMES_AS_RHS: set[str] = set()
 
 # The error type expect.raises requires per implementation. R has no invalid-argument
 # class, so any R error type is accepted and the message check is the guard there.
@@ -75,6 +76,10 @@ RAISES_TYPES = {"java": "java.lang.IllegalArgumentException", "python": "ValueEr
 
 def _close(actual: float, expected: float, tol: float) -> bool:
     return math.isclose(actual, expected, rel_tol=0.0, abs_tol=tol)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def double_bits(value: float) -> str:
@@ -364,7 +369,7 @@ def verify(
             errors.extend(_grammar_errors(actual, reference))
 
     if expect.get("r0_no_repeated_digram"):
-        # Computed here from R0, not taken from the driver's own flag.
+        # Check that R0 has no non-overlapping repeated digram.
         r0 = actual.get("r0_rule_string")
         if not isinstance(r0, str):
             errors.append("missing r0_rule_string for the digram check")
@@ -375,15 +380,35 @@ def verify(
     for key in ("accuracy", "error"):
         if key in expect:
             got = actual.get(key)
-            if got is None or not _close(float(got), float(expect[key]), tol):
+            if not _is_number(got) or not _close(float(got), float(expect[key]), tol):
                 errors.append(f"{key} {got!r} != {expect[key]!r} (tol={tol})")
     for key in ("correct", "total"):
         if key in expect and actual.get(key) != expect[key]:
             errors.append(f"{key} {actual.get(key)!r} != {expect[key]!r}")
 
+    if "cosines" in expect:
+        tol = expect.get("tolerance", {}).get("cosine", 1e-12)
+        got = actual.get("cosines")
+        if not isinstance(got, dict):
+            errors.append("missing cosines in output")
+        else:
+            want = expect["cosines"]
+            if set(got) != set(want):
+                errors.append(f"cosines classes {sorted(got)} != {sorted(want)}")
+            else:
+                for cls in sorted(want):
+                    val = got[cls]
+                    if not _is_number(val) or not _close(float(val), float(want[cls]), tol):
+                        errors.append(
+                            f"cosines[{cls!r}] {val!r} != {want[cls]!r} (tol={tol})"
+                        )
+
     if "discords" in expect:
         tol = expect.get("tolerance", {}).get("nn_distance", 1e-6)
-        got = actual.get("discords", [])
+        got = actual.get("discords")
+        if not isinstance(got, list):
+            errors.append("missing discords in output")
+            return errors
         want = expect["discords"]
         if len(got) != len(want):
             errors.append(f"discord count {len(got)} != {len(want)}")
@@ -426,6 +451,22 @@ def verify(
             errors.append(
                 f"{len(spans)} RRA discords != {expect['rra_discord_count']} ({shown or 'none'})"
             )
+
+    if "rra_discords" in expect:
+        want_spans = expect["rra_discords"]
+        spans = actual.get("rra_discords")
+        if not isinstance(spans, list):
+            errors.append("missing rra_discords in output")
+        elif _malformed_spans(spans):
+            errors.append(_malformed_spans(spans))
+        elif len(spans) != len(want_spans):
+            errors.append(f"{len(spans)} RRA discords != {len(want_spans)}")
+        else:
+            for i, (g, w) in enumerate(zip(spans, want_spans, strict=True)):
+                if (g["start"], g["end"]) != (w["start"], w["end"]):
+                    errors.append(
+                        f"rra_discords[{i}] [{g['start']}, {g['end']}) != [{w['start']}, {w['end']})"
+                    )
 
     if "rra_discords_in_region" in expect:
         region = expect["rra_discords_in_region"]

@@ -1,0 +1,25 @@
+{
+  "id": "interpolate_nan_neg_zero",
+  "operation": "interpolate_nan",
+  "values": [
+    "NaN",
+    "-0.0",
+    "NaN"
+  ],
+  "params": {},
+  "expect": {
+    "interpolated": [
+      "-0.0",
+      "-0.0",
+      "-0.0"
+    ],
+    "interpolated_bits_agree": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins bit-exact preservation of -0.0 sign bit when filling leading and trailing NaN.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

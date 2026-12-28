@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from typing import Any
 
 
@@ -73,8 +72,15 @@ def r0_no_repeated_digram(r0_rule_string: str) -> bool:
     tokens = r0_rule_string.split()
     if len(tokens) < 2:
         return True
-    counts = Counter((tokens[i], tokens[i + 1]) for i in range(len(tokens) - 1))
-    return all(count <= 1 for count in counts.values())
+    first_seen: dict[tuple[str, str], int] = {}
+    for i in range(len(tokens) - 1):
+        digram = (tokens[i], tokens[i + 1])
+        prev = first_seen.get(digram)
+        if prev is None:
+            first_seen[digram] = i
+        elif i - prev >= 2:
+            return False
+    return True
 
 
 def normalize_repair_output(payload: dict[str, Any]) -> dict[str, Any]:
@@ -93,7 +99,4 @@ def normalize_repair_output(payload: dict[str, Any]) -> dict[str, Any]:
         "r0_rule_string": r0_rule_string,
         "rules": rules,
         "decompressed": decompressed,
-        "r0_no_repeated_digram": payload.get(
-            "r0_no_repeated_digram", r0_no_repeated_digram(r0_rule_string)
-        ),
     }

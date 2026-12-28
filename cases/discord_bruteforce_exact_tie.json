@@ -1,0 +1,36 @@
+{
+  "id": "discord_bruteforce_exact_tie",
+  "series": "datasets/discord_exact_tie_40.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 6,
+    "num_discords": 3,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 3,
+        "nn_distance": 1.6215962156725812
+      },
+      {
+        "position": 22,
+        "nn_distance": 1.6215962156725812
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins lowest-index tie-breaking on an exact NN distance tie between symmetric non-overlapping discords at positions 3 and 22.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a), export_goldens.py"
+}

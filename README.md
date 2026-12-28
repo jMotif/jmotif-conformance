@@ -11,14 +11,14 @@ implementation. The suite is for the maintainers of the three implementations an
 who wants to check that they agree.
 
 `scripts/pin_versions.env` pins every upstream project to a commit, so a green run is
-reproducible. jmotif-sax is pinned to 2.1.0 (2026-12-06) and jmotif-gi to 2.2.0 (2026-12-07).
-jmotif-R and saxpy are pinned to the master commits that merged the RRA ruling of 2026-12-15
-(jMotif/jmotif-R#75, seninp/saxpy#60: d6d02db and 6dbaa8d), GrammarViz to master 2d00ae8, one
-test-plugin bump after its merge of the ruling (GrammarViz2/grammarviz2_src#107, 6402ec8), and
-SAX-VSM to master 9a7a577 (jMotif/sax-vsm_classic#31, jmotif-sax 2.1.0); none of these four
-pins is in a release yet. jmotif-R is on
-[CRAN](https://cran.r-project.org/package=jmotif) as `jmotif`, and saxpy on
-[PyPI](https://pypi.org/project/saxpy/).
+reproducible. All six were pinned on 2026-12-28 to master commits: jmotif-sax `c44aaa7`
+(2026-12-18, 2.1.1-SNAPSHOT), jmotif-gi `0ecbc12` (2026-12-18, 2.2.1-SNAPSHOT), SAX-VSM
+`b3be950` (2026-12-18), GrammarViz `10ce2b0` (2026-12-23, after 3.2.0), jmotif-R `e30ef17`
+(2026-12-22, after 1.4.0; includes Sequitur and the RRA `grammar` argument from
+jMotif/jmotif-R#77) and saxpy `4a7ae0a` (2026-12-23, after 2.5.0; includes Sequitur and the
+RRA `grammar` argument from seninp/saxpy#63 and RePair reserved tokens from
+seninp/saxpy#73). jmotif-R is on [CRAN](https://cran.r-project.org/package=jmotif) as
+`jmotif`, and saxpy on [PyPI](https://pypi.org/project/saxpy/).
 
 **The jMotif SAX stack:** [jmotif-sax](https://github.com/jMotif/SAX) (Java: SAX, HOT-SAX, EMMA) · [jmotif-gi](https://github.com/jMotif/GI) (Java: Sequitur, RePair) · [sax-vsm](https://github.com/jMotif/sax-vsm_classic) (Java: SAX-VSM) · [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src) (Java: GUI, RRA) · [jmotif-R](https://github.com/jMotif/jmotif-R) (R) · [saxpy](https://github.com/seninp/saxpy) (Python) · **jmotif-conformance** (shared tests)
 
@@ -72,7 +72,7 @@ to the current directory or to `cases/`.
 The run prints one line per check: `OK`, `FAIL`, `XFAIL` for an expected failure, `XPASS` for
 an expected failure that passed, `SKIP` for an implementation the case is not aligned to. It
 ends with the totals, which at the current pins read
-`213 checks: 210 passed, 0 failed, 3 expected failures; 6 skipped (implementation not aligned)`.
+`310 checks: 304 passed, 0 failed, 6 expected failures`.
 The run exits non-zero when a check fails; when a case is malformed (an unknown `expect` key,
 a missing or empty `aligned` list, an unknown language name); when an expected failure passes
 and every check listed for it ran; or when no check ran.
@@ -94,7 +94,7 @@ The cases assume the rules below. In the last column, **2.0** means that jmotif-
 saxpy 2.0.0 and jmotif-R 1.3.0 introduced the rule. **2026-12** means that the rule holds
 across the stack since the releases of 2026-12-06 and 2026-12-07: jmotif-sax 2.1.0, jmotif-gi
 2.2.0, GrammarViz 3.1.0, jmotif-R 1.4.0 and saxpy 2.2.0. **Masters** means the pinned master
-commits of GrammarViz, jmotif-R and saxpy, not yet released.
+commits of GrammarViz (since 3.2.0), jmotif-R (after 1.4.0) and saxpy (since 2.5.0).
 
 | Rule, and the cases that pin it | Since |
 |---------------------------------|-------|
@@ -122,45 +122,44 @@ holds no list of either.
 
 ## What is checked
 
-Every operation runs on Java, R, and Python, except Sequitur, which has only a Java
-implementation. Cases fall into two tiers by how closely the implementations can agree:
+Every operation runs on Java, R, and Python. Cases fall into two tiers by how closely the
+implementations can agree:
 
 - **Tier A, exact.** Deterministic outputs are compared value for value (integer positions
   and strings exactly; floats within an absolute tolerance).
 - **Tier B, region level.** RRA takes its candidates from grammar-rule intervals of varying
-  length, so exact spans can differ between implementations; most cases assert agreement on
-  the anomaly region, and eight pin the exact top span (see
-  [RRA region checks](#rra-region-checks)).
+  length, so exact spans can differ between implementations; seven cases assert overlap or
+  count only, ten pin the exact top span (`top_discord`), and two pin all three rank-ordered
+  spans (`rra_discords`) (see [RRA region checks](#rra-region-checks)).
 
 | Operation | Tier | Checked | Tolerance or criterion |
 |-----------|:----:|---------|------------------------|
 | `interpolate_nan` | A | every imputed value, bit for bit, and the same bits in all three languages | exact (bits) |
-| `sax_via_window` (`NONE`) | A | every window's SAX word, the same in all three languages; the number of windows; pinned words, including the last window | exact |
+| `sax_via_window` | A | every window's SAX word (`NONE`, `EXACT`, `MINDIST`), the same in all three languages; the number of windows; pinned words, including the last window | exact |
 | `discord_bruteforce` | A | discord `position`; `nn_distance`; the number of discords (none on a repeated pattern) | `nn_distance` 1e-6 (1e-15 in the `sine_eps` cases) |
-| `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; the number of discords. On the ten inputs the two operations share, the goldens equal the brute-force goldens. | `nn_distance` 1e-6 (1e-15 in the `sine_eps` cases) |
-| `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string on tie-free inputs | exact |
-| `sequitur` (Java only) | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
-| `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF and Gun_Point | `accuracy` 1e-12 |
-| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact span in eight cases |
+| `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; the number of discords. On the eleven inputs the two operations share, the goldens equal the brute-force goldens. | `nn_distance` 1e-6 (1e-15 in the `sine_eps` cases) |
+| `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string and rules on short inputs (tie-free and first-occurrence tie-breaking) | exact |
+| `sequitur` | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
+| `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF (`NONE`, `EXACT`, `MINDIST`), Gun_Point and a synthetic NaN-imputation dataset | `accuracy` 1e-12 |
+| `saxvsm_cosine` | A | TF-IDF cosine similarity per class on explicit training and query word bags, including class-label preservation | `cosine` 1e-15 (default 1e-12) |
+| `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact top span in ten cases, all spans in two |
 
 Each case file in `cases/` names its dataset (under `datasets/`), its parameters, and the
 implementations it applies to (`aligned`). `schema/case.schema.json` describes the format,
 including the `expect` keys each operation accepts.
 
-RePair rule numbers are compared only on inputs without frequency ties. The two such cases,
-`repair_abab` and `repair_paper`, pin R0; `repair_paper` also pins the expansion of rule 4.
-On long SAX strings the cases check the decompression round-trip and the no-repeated-digram
-guarantee on R0 instead of per-rule IDs. The Sequitur goldens are the grammars from the
-Nevill-Manning & Witten paper plus the shared RePair paper string.
+RePair rule numbers are pinned on three short inputs: the two tie-free cases, `repair_abab`
+and `repair_paper` (which also pins the expansion of rule 4), and
+`repair_frequency_tie_first_occ` (which pins R0 and all three rules under first-occurrence
+tie-breaking). On long SAX strings the cases check the decompression round-trip and the
+no-repeated-digram guarantee on R0 instead of per-rule IDs. The Sequitur goldens are the
+grammars from the Nevill-Manning & Witten paper, the shared RePair paper string, and
+`sequitur_ecg_sax` on `datasets/ecg_sax_string.txt`.
 
 The harness expands each grammar itself and compares the result with the input it loaded
-from the case. For Java it expands R0 recursively through each rule's right-hand side
-(`rule_string`) and also checks that every rule's `expanded_rule_string` follows from its
-right-hand side. saxpy gives each rule's own name as its `rule_string`. For Python the
-harness therefore expands R0 one level, through each rule's `expanded_rule_string`. It cannot
-check the rules' own expansions, and the check prints `OK (per-rule expansions unchecked)`.
-jmotif-R did the same until 1.4.0 (finding R-4) and now returns each rule's right-hand side,
-as Java does; the harness still checks R as it checks Python.
+from the case. In all three languages it expands R0 recursively through each rule's
+right-hand side (`rule_string`) and also checks that every rule's `expanded_rule_string`
+follows from its right-hand side.
 
 ### NaN imputation
 
@@ -169,7 +168,7 @@ the valid values at `i0` and `i1` gets `x[i0] + (x[i1] - x[i0]) * (k - i0) / (i1
 evaluated in that order in double precision; leading NaN take the first valid value and
 trailing NaN the last; a series with no valid value is an error.
 
-The nine `interpolate_nan` cases give their values as strings, since JSON has neither NaN nor
+The thirteen `interpolate_nan` cases give their values as strings, since JSON has neither NaN nor
 infinity. Each driver prints the 64-bit pattern of every input and output value, and the
 harness compares them bit for bit with the case and, under the `expect` key
 `interpolated_bits_agree`, across the three languages. A case fails if a driver parses an
@@ -191,10 +190,13 @@ it is 7e-10 and they report none.
 
 RRA on the repeated sine (`rra_sine_repeat`: window 50, PAA 5, alphabet 4, `NONE`) reports no
 discord. With the bump (`rra_sine_bump`, same parameters) it reports two, and both overlap
-the bump. The `expect` key `rra_discord_count` checks the number of RRA discords;
+the bump. Three `expect` keys check the list of spans: `rra_discord_count` checks its length,
+`expect.rra_discords` checks every span in rank order (and therefore its length), and
 `rra_discords_in_region` checks that there is at least one and that each overlaps a region.
-An RRA driver reports every discord it finds in `rra_discords`. When it finds none it omits
-`top_discord`, and the checks that need `top_discord` fail.
+The driver's output JSON uses the same field name (`rra_discords`) to report every discord
+found; it is a separate key from the case's `expect.rra_discords` key, and those three checks
+read it. When a driver finds none it omits `top_discord`, and the checks that need
+`top_discord` fail.
 
 ### Error cases
 
@@ -213,13 +215,13 @@ differently and a shared text such as `"NaN"` would also match an unrelated erro
 ### RRA region checks
 
 RRA (Rare Rule Anomaly) is exact over its candidate set; the candidates come from the grammar,
-so RRA can miss a discord that brute force finds. The suite has fifteen RRA cases, and at the
-current pins Java, R and Python report the same result in all fifteen. Seven assert overlap,
+so RRA can miss a discord that brute force finds. The suite has nineteen RRA cases, and at the
+current pins Java, R and Python report the same result in all nineteen. Seven assert overlap,
 not equal spans: they give `[431, 532)` and `[430, 551)` on ecg0606 at windows 100 and 120,
 `[2042, 2199)` at window 150, `[283, 386)` on `rra_nan_runs` and its control, `[302, 353)` and
-`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. The other eight give the
-exact top span in the `expect` key `top_discord` (`{"start": ..., "end": ...}`); see the table
-below.
+`[250, 304)` on `rra_sine_bump`, and no discord on `rra_sine_repeat`. Of the other twelve,
+ten give the exact top span in the `expect` key `top_discord` (`{"start": ..., "end": ...}`),
+and two (`k = 3`) give all three rank-ordered spans in `rra_discords`; see the table below.
 
 The ecg0606 cases at windows 100 and 120 (PAA 4, alphabet 4, `NONE`, `seed = 0`) check, in
 each language:
@@ -239,16 +241,20 @@ region, and the case `rra_ecg_top_region_w150` records this as an expected failu
 
 Not checked:
 
-- the exact `start` and `end` of the top discord, outside the eight cases that use `top_discord`;
+- the exact `start` and `end` of the top discord, outside the twelve cases that use `top_discord` or `rra_discords`;
 - whether index 430 lies strictly inside the RRA span;
 - the `rule_id` of the winning interval;
 - the exact `nn_distance`;
 - the distance-call count and the search trajectory;
-- multi-discord ordering beyond the primary region.
+- multi-discord ordering beyond the primary region, outside the two `k = 3` cases that pin all spans in `rra_discords`.
 
-The eight cases with `top_discord` run under numerosity reduction, seven under `EXACT` and one
-under `MINDIST`, and follow the ruling of 2026-12-15 (see [Conventions](#conventions)). Each
-case file gives the spans at the pins before the ruling. PAA and alphabet are 4 in all eight.
+Twelve cases pin exact spans (PAA 4 and alphabet 4 in all twelve; ten with `top_discord` and
+two with `rra_discords`): eight RePair cases (seven under `EXACT` and one under `MINDIST`)
+pin the ruling of 2026-12-15 (see [Conventions](#conventions); each case file gives the spans
+at the pins before the ruling), `rra_ecg_multi_discord_repair` runs RePair under `NONE` with
+`k = 3` (`rra_discords`), and three cases set `params.grammar` to `"sequitur"` (one each
+under `NONE`, `EXACT` with `k = 3` via `rra_discords`, and `MINDIST`, each producing a top
+span distinct from RePair on the same input).
 
 | Case | Window | Checks | Span |
 |------|-------:|--------|------|
@@ -260,10 +266,17 @@ case file gives the spans at the pins before the ruling. PAA and alphabet are 4 
 | `rra_rw300_seed152_w88_exact_short_head` | 88 | an uncovered stretch at the start, one point shorter than the window, is no candidate | `[178, 208)` |
 | `rra_rw300_seed30_w24_exact_tail_one_window` | 24 | an uncovered stretch at the end, one window long, is a candidate | `[276, 300)` |
 | `rra_rw300_seed152_exact_tail` | 30 | the same, 32 points long | `[268, 300)` |
+| `rra_ecg_multi_discord_repair` | 100 | multi-discord (`k = 3`, `NONE`, RePair) all three spans in rank order | `[431, 532)`, `[318, 419)`, `[18, 119)` |
+| `rra_ecg_exact_sequitur` | 100 | Sequitur grammar (`EXACT`, `k = 3`, all three spans; vs RePair `[383, 494)`) | `[419, 524)`, `[1715, 1874)`, `[670, 784)` |
+| `rra_ecg_none_sequitur` | 60 | Sequitur grammar (`NONE`, `k = 1`, vs RePair `[357, 418)`) | `[431, 492)` |
+| `rra_ecg_mindist_sequitur` | 60 | Sequitur grammar (`MINDIST`, `k = 1`, vs RePair `[410, 477)`) | `[1425, 1503)` |
 
-The Java driver builds its candidate intervals as GrammarViz's RePair RRA path does: rule
-intervals from jmotif-gi, then `RRAIntervalBuilder.buildFromGrammarRules` with the SAX window,
-as the GrammarViz CLI calls it. That adds every uncovered run of at least `max(2, paa)` points,
+The Java driver selects its grammar from optional `params.grammar` (`"repair"` by default,
+or `"sequitur"`, forwarded via `--grammar`): RePair builds rule intervals with
+`RePairFactory.buildGrammar` and `RePairGrammar.buildIntervals`, while Sequitur runs
+`SequiturFactory.runSequitur` and `SequiturFactory.updateRuleIntervals`. Both paths then call
+`RRAIntervalBuilder.buildFromGrammarRules` with the SAX window, as the GrammarViz CLI calls
+it. That adds every uncovered run of at least `max(2, paa)` points,
 or of at least `max(2, paa, window)` points when the run touches either end of the series. The
 driver and the two benchmark drivers need a GrammarViz after 3.1.0
 (GrammarViz2/grammarviz2_src#107). Like the GrammarViz CLI, the driver imputes NaN first, with
@@ -291,9 +304,11 @@ edited out of the xfail entry. When `--impl` leaves a listed check out (the cons
 never runs with one language), an `XPASS` is reported without failing the run. A malformed
 xfail entry is an error like any other.
 
-At the current pins one case is an expected failure: `rra_ecg_top_region_w150` (CONF-33)
-fails in Java, R and Python (see [RRA region checks](#rra-region-checks)); the three spans
-agree, so its consensus check passes.
+At the current pins four cases are expected failures: `rra_ecg_top_region_w150` (CONF-33)
+fails in Java, R and Python (see [RRA region checks](#rra-region-checks); the three spans
+agree, so its consensus check passes), and three cases fail on R only until jmotif-R 1.5.0:
+`saxvsm_cosine_oov` (R-COSINE-NORM), `saxvsm_tfidf_numeric_labels` (R-TFIDF-LABELS) and
+`repair_reserved_tokens` (R-80).
 
 ## Regenerating goldens
 
@@ -329,7 +344,7 @@ comparable (fixed-window z-normalization against length-normalized grammar spans
 were generated on 2026-12-03 on an AMD Ryzen 9 5950X, one run per row, at the commits just
 before the jmotif-sax 2.0.3 and GrammarViz 3.0.6 releases; those release commits change only
 version numbers and docs. They have not been regenerated for the current pins. In three runs
-at the current pins on 2026-12-21, on two cores of the same CPU model while other jobs used
+at the pins of 2026-12-21, on two cores of the same CPU model while other jobs used
 the machine, HOT-SAX was again faster on every row (RRA 1.63× to 5.84× slower).
 
 Regenerate after stack upgrades with `./scripts/bench_rra_hotsax.sh --update-readme` (run
@@ -391,7 +406,7 @@ the series from `<dir>/datasets/<file>`; the long real series below come from
 
 The block below is hand-written. It was measured on 2026-07-26 on Apple Silicon at jmotif-gi
 commit `21b8ca9`, before jmotif-gi 2.1.0 and 2.2.0 and GrammarViz 3.1.0, and has not been
-re-measured. One run of two of the five series at the current pins on 2026-12-21 (x86-64, two
+re-measured. One run of two of the five series at the pins of 2026-12-21 (x86-64, two
 cores of a shared machine) had Sequitur inferring the grammar 1.8 to 4.7 times faster than
 RePair on mitdbx_108 and 1.8 to 5.3 times faster on dutch_power_demand, with 1.01 to 1.36
 times as many rules. The top discord had the same position under both algorithms in 3 of 6
@@ -452,7 +467,9 @@ file.
 **Bumping a pin.**
 
 1. In `scripts/pin_versions.env`, set `<NAME>_REF` to the new commit and add a dated note
-   above the pins. The environment does not override a `_REF`.
+   above the pins. Exporting `<NAME>_REF` overrides the pin for one run without editing the
+   file; setting `<NAME>_DIR` to an existing git checkout builds it as is without fetching or
+   checking out.
 2. Run `./scripts/bootstrap.sh`, then `./scripts/run_all.sh`. An expected failure that the
    new commit fixes fails the run with `XPASS` until its xfail entry is edited.
 3. Run `.build/python-venv/bin/python scripts/export_goldens.py --check`. If a SAX or discord

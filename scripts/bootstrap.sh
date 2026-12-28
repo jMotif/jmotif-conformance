@@ -61,6 +61,10 @@ maybe_clone() {
   local dir="$2"
   local ref="$3"
   shift 3    # remaining args: sibling working repos usable as a local clone seed
+  if [[ -d "${dir}/.git" && "${dir}" != "${CHECKOUTS}/"* ]]; then
+    log "using existing checkout ${dir} as is (not applying ${ref})"
+    return
+  fi
   if [[ ! -d "${dir}/.git" ]]; then
     local seed
     seed="$(sibling_seed "$@")"

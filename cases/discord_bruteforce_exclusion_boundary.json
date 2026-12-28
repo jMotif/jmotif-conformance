@@ -1,0 +1,36 @@
+{
+  "id": "discord_bruteforce_exclusion_boundary",
+  "series": "datasets/discord_len12.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 6,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 0,
+        "nn_distance": 4.898979485566356
+      },
+      {
+        "position": 6,
+        "nn_distance": 4.898979485566356
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins exact exclusion-zone boundary |i - j| == window (len = 2*w = 12, w = 6): windows 0 and 6 are adjacent non-overlapping neighbours.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a), export_goldens.py"
+}

@@ -66,22 +66,8 @@ repair_rules_from_grammar <- function(grammar) {
     input = r0_expanded,
     r0_rule_string = trimws(r0_rule),
     decompressed = trimws(r0_expanded),
-    r0_no_repeated_digram = r0_no_repeated_digram(r0_rule),
     rules = rules
   )
-}
-
-r0_no_repeated_digram <- function(r0_rule_string) {
-  text <- trimws(as.character(r0_rule_string)[1])
-  if (!nzchar(text)) {
-    return(TRUE)
-  }
-  tokens <- strsplit(text, "\\s+")[[1]]
-  if (length(tokens) < 2) {
-    return(TRUE)
-  }
-  digrams <- paste(tokens[-length(tokens)], tokens[-1], sep = " ")
-  !any(duplicated(digrams))
 }
 
 load_ucr_data <- function(path) {
@@ -186,6 +172,10 @@ run_interpolate_nan <- function(case) {
   list(input_bits = I(double_bits(values)), values_bits = I(double_bits(imputed)))
 }
 
+wordbag_from_list <- function(bag) {
+  data.frame(words = names(bag), counts = as.integer(unlist(bag)), stringsAsFactors = FALSE)
+}
+
 run_case <- function(case, root) {
   op <- case$operation
   params <- case$params
@@ -206,14 +196,31 @@ run_case <- function(case, root) {
     return(result)
   }
 
+  if (op == "sequitur") {
+    sax_string <- load_sax_string(case, root)
+    grammar <- str_to_sequitur_grammar(sax_string)
+    result <- repair_rules_from_grammar(grammar)
+    result$input <- sax_string
+    return(result)
+  }
+
   if (op == "saxvsm_classify") {
     return(run_saxvsm_classify(case, root))
+  }
+
+  if (op == "saxvsm_cosine") {
+    bags <- lapply(params$train_bags, wordbag_from_list)
+    tfidf <- bags_to_tfidf(bags)
+    res <- cosine_sim(list(bag = wordbag_from_list(params$test_bag), tfidf = tfidf))
+    cos_map <- setNames(as.list(as.numeric(res$cosines)), res$classes)
+    return(list(cosines = cos_map))
   }
 
   series <- load_series(case, root)
 
   if (op == "rra_discord") {
     seed <- if (is.null(params$seed)) -1L else as.integer(params$seed)
+    grammar <- if (is.null(params$grammar)) "repair" else params$grammar
     discords <- find_discords_rra(
       series,
       params$window,
@@ -222,7 +229,8 @@ run_case <- function(case, root) {
       nr_strategy_r(params$nr_strategy),
       params$threshold,
       params$num_discords,
-      seed
+      seed,
+      grammar = grammar
     )
     hot <- find_discords_hotsax(
       series,

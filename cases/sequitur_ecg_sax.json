@@ -1,0 +1,24 @@
+{
+  "id": "sequitur_ecg_sax",
+  "sax_string_file": "datasets/ecg_sax_string.txt",
+  "operation": "sequitur",
+  "params": {},
+  "expect": {
+    "rules": [
+      {
+        "rule_id": 1,
+        "rule_string": "R37 R136",
+        "expanded_rule_string": "bbbc bbbc bbbc bbbc bbbc bbbc"
+      }
+    ],
+    "decompress_equals_input": true,
+    "r0_no_repeated_digram": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins Sequitur on a long real SAX string (ecg_sax_string.txt, 162 rule records including R0) across Java, R, and Python, including non-overlapping r0_no_repeated_digram on its 345-token R0.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

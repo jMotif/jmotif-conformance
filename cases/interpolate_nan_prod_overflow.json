@@ -1,0 +1,28 @@
+{
+  "id": "interpolate_nan_prod_overflow",
+  "operation": "interpolate_nan",
+  "values": [
+    "0.0",
+    "NaN",
+    "NaN",
+    "NaN",
+    "1.5e308"
+  ],
+  "params": {},
+  "expect": {
+    "raises": {
+      "message_contains": {
+        "java": "series must be finite, got Inf at index 2",
+        "python": "series must be finite, got Inf at index 2",
+        "r": "series must be finite, got Inf at index 3"
+      }
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins evaluation order (x1 - x0) * (k - i0) / (i1 - i0): intermediate product overflows to Inf at index 2 (3 in R) even though exact value is finite.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

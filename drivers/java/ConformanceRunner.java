@@ -110,7 +110,12 @@ public class ConformanceRunner {
           throw new IllegalArgumentException("--sax-string-file is required");
         }
         String saxString = loadSaxString(Paths.get(repoRoot, saxStringFile));
-        printRepairResult(saxString, repair(saxString));
+        try {
+          printRepairResult(saxString, repair(saxString));
+        }
+        catch (IllegalArgumentException e) {
+          printRaised(e);
+        }
         break;
       case "sequitur":
         if (saxStringFile == null) {
@@ -249,21 +254,6 @@ public class ConformanceRunner {
     return NumerosityReductionStrategy.valueOf(value.toUpperCase());
   }
 
-  private static boolean r0NoRepeatedDigram(String r0RuleString) {
-    String[] tokens = r0RuleString.trim().split("\\s+");
-    if (tokens.length < 2) {
-      return true;
-    }
-    java.util.HashSet<String> seen = new java.util.HashSet<>();
-    for (int i = 0; i < tokens.length - 1; i++) {
-      String digram = tokens[i] + " " + tokens[i + 1];
-      if (!seen.add(digram)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   private static void printRepairResult(String input, GrammarRules rules) {
     GrammarRuleRecord r0 = rules.get(0);
     String r0RuleString = r0.getRuleString().trim();
@@ -274,7 +264,6 @@ public class ConformanceRunner {
     appendJsonString(sb, r0RuleString);
     sb.append(",\"decompressed\":");
     appendJsonString(sb, decompressed);
-    sb.append(",\"r0_no_repeated_digram\":").append(r0NoRepeatedDigram(r0RuleString));
     sb.append(",\"rules\":[");
     for (int i = 0; i < rules.size(); i++) {
       GrammarRuleRecord rec = rules.get(i);

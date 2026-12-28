@@ -3,9 +3,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Random;
+import net.seninp.gi.logic.GrammarRules;
 import net.seninp.gi.logic.RuleInterval;
 import net.seninp.gi.repair.RePairFactory;
 import net.seninp.gi.repair.RePairGrammar;
+import net.seninp.gi.sequitur.SequiturFactory;
 import net.seninp.grammarviz.anomaly.RRAImplementation;
 import net.seninp.grammarviz.anomaly.RRAIntervalBuilder;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
@@ -45,6 +47,7 @@ public class RRAConformanceRunner {
     double threshold = 0.01;
     String nrStrategy = "NONE";
     int seed = 0;
+    String grammar = "repair";
 
     for (int i = 0; i < args.length; i++) {
       switch (args[i]) {
@@ -81,6 +84,9 @@ public class RRAConformanceRunner {
         case "--seed":
           seed = Integer.parseInt(args[++i]);
           break;
+        case "--grammar":
+          grammar = args[++i];
+          break;
         default:
           throw new IllegalArgumentException("unknown flag: " + args[i]);
       }
@@ -91,19 +97,31 @@ public class RRAConformanceRunner {
 
     double[] series = NaNImputation
         .interpolateNaN(loadSeries(Paths.get(repoRoot, seriesPath), sliceStart, sliceEnd));
-    printResult(runRra(series, window, paa, alphabet, nrStrategy, threshold, numDiscords, seed));
+    printResult(
+        runRra(series, window, paa, alphabet, nrStrategy, threshold, numDiscords, seed, grammar));
   }
 
   static RraResult runRra(double[] series, int window, int paa, int alphabet, String nrStrategy,
-      double threshold, int numDiscords, int seed) throws Exception {
+      double threshold, int numDiscords, int seed, String grammarName) throws Exception {
     SAXRecords saxRecords = saxViaWindow(series, window, paa, alphabet, threshold, nrStrategy);
     saxRecords.buildIndex();
 
-    RePairGrammar grammar = RePairFactory.buildGrammar(saxRecords);
-    grammar.expandRules();
-    grammar.buildIntervals(saxRecords, series, window);
+    GrammarRules rules;
+    if ("sequitur".equals(grammarName)) {
+      rules = SequiturFactory.runSequitur(saxRecords.getSAXString(" ")).toGrammarRulesData();
+      SequiturFactory.updateRuleIntervals(rules, saxRecords, true, series, window, paa);
+    }
+    else if ("repair".equals(grammarName)) {
+      RePairGrammar grammar = RePairFactory.buildGrammar(saxRecords);
+      grammar.expandRules();
+      grammar.buildIntervals(saxRecords, series, window);
+      rules = grammar.toGrammarRulesData();
+    }
+    else {
+      throw new IllegalArgumentException("unsupported grammar: " + grammarName);
+    }
     ArrayList<RuleInterval> intervals = RRAIntervalBuilder
-        .buildFromGrammarRules(grammar.toGrammarRulesData(), series.length, window, paa)
+        .buildFromGrammarRules(rules, series.length, window, paa)
         .getIntervals();
 
     DiscordRecords discords = RRAImplementation.series2RRAAnomalies(series, numDiscords, intervals,

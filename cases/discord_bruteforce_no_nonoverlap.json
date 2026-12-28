@@ -1,0 +1,27 @@
+{
+  "id": "discord_bruteforce_no_nonoverlap",
+  "series": "datasets/discord_len11.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 6,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins len = 2*w - 1 = 11, w = 6: every window overlaps every other window, so no discord is reported.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a), export_goldens.py"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "saxvsm_tfidf_numeric_labels",
+  "operation": "saxvsm_cosine",
+  "params": {
+    "train_bags": {
+      "1": {
+        "a": 3
+      },
+      "2": {
+        "b": 3
+      },
+      "class-3": {
+        "c": 3
+      }
+    },
+    "test_bag": {
+      "a": 2
+    }
+  },
+  "expect": {
+    "cosines": {
+      "1": 1.0,
+      "2": 0.0,
+      "class-3": 0.0
+    },
+    "tolerance": {
+      "cosine": 1e-15
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "xfail": {
+    "reason": "jmotif-R bags_to_tfidf constructs a DataFrame with check.names=TRUE, renaming numeric and non-syntactic class labels ('1' to 'X1', '2' to 'X2', 'class-3' to 'class.3'); fixed in jmotif-R 1.5.0.",
+    "findings": [
+      "R-TFIDF-LABELS"
+    ],
+    "checks": [
+      "r"
+    ]
+  },
+  "description": "Pins preservation of numeric and non-syntactic class labels ('1', '2', 'class-3') in TF-IDF cosine similarity.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

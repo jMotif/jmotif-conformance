@@ -8,6 +8,65 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Optional `expect.rra_discords` check** in `schema/case.schema.json` and
+  `scripts/verify_output.py` verifying every rank-ordered RRA span (and count) on each aligned
+  port, enabled on `rra_ecg_multi_discord_repair` and `rra_ecg_exact_sequitur` in place of
+  their redundant `top_discord` and `rra_discord_count` keys. 341 harness unit tests, up from
+  305.
+- **Three known-difference cases with `xfail` on `r`** (each passing on Java and Python,
+  failing as expected on R until jmotif-R 1.5.0; `310 checks: 304 passed, 0 failed, 6 expected
+  failures`; 305 harness unit tests):
+  - `saxvsm_cosine_oov` (new operation `saxvsm_cosine`, `expect.cosines`, `tolerance.cosine`
+    `1e-15`, finding `R-COSINE-NORM`): pins cosine similarity when the query bag has an unseen
+    word and an IDF-dismissed word; Java and saxpy use the full query bag norm (`c1 = 2/3`),
+    while jmotif-R `cosine_sim` omits words outside `tfidf$words` (`c1 = 1.0`, decided
+    2026-12-28 to align in jmotif-R 1.5.0).
+  - `saxvsm_tfidf_numeric_labels` (operation `saxvsm_cosine`, finding `R-TFIDF-LABELS`): pins
+    class-label preservation (`["1", "2", "class-3"]`) and cosines; jmotif-R `bags_to_tfidf`
+    renames them to `["X1", "X2", "class.3"]` until jmotif-R 1.5.0.
+  - `repair_reserved_tokens` (`operation = "repair"`, `expect.raises` now allowed on `repair`
+    and `IllegalArgumentException` caught in `ConformanceRunner`, finding `R-80`): pins
+    rejection of the reserved token `'R1'` at position 1 in RePair; jmotif-R accepts it until
+    jmotif-R 1.5.0 (`jMotif/jmotif-R#80`).
+  - While these `xfail` entries stand, any failure of the R check counts as expected (a crash
+    included); that ends when the pin moves to jmotif-R 1.5.0 and the entries are removed.
+- **Sequitur across Java, R and Python**:
+  - `drivers/python/run_case.py` (sharing the grammar helper between `run_repair` and
+    `run_sequitur`) and `drivers/r/run_case.R` now handle `operation = "sequitur"` via
+    `str_to_sequitur_grammar` and pass optional `params.grammar` (`"repair"` | `"sequitur"`)
+    to `find_discords_rra`.
+  - `drivers/java/RRAConformanceRunner.java` now accepts `--grammar` (default `"repair"`),
+    running `SequiturFactory.runSequitur` and `SequiturFactory.updateRuleIntervals` when set to
+    `"sequitur"`, and `scripts/run_all.py` passes `params.grammar` on when present.
+  - `schema/case.schema.json` adds optional `params.grammar` (`"repair"` | `"sequitur"`) to
+    `params_rra`.
+  - Four new cases: `sequitur_ecg_sax` (long real SAX string, 162 rule records including R0),
+    `rra_ecg_exact_sequitur` (`EXACT`, `w = 100`, `k = 3`, top span `[419, 524)` vs RePair's
+    `[383, 494)`), `rra_ecg_none_sequitur` (`NONE`, `w = 60`, `k = 1`, `[431, 492)` vs
+    RePair's `[357, 418)`), and `rra_ecg_mindist_sequitur` (`MINDIST`, `w = 60`, `k = 1`,
+    `[1425, 1503)` vs RePair's `[410, 477)`).
+- **20 cross-language conformance cases** covering behaviours where Java, R and Python already
+  agree at the new pins (67 new checks, all passing; `280 checks: 277 passed, 0 failed, 3
+  expected failures; 6 skipped (implementation not aligned)`; 288 harness unit tests):
+  - `sax_via_window`: `EXACT` and `MINDIST` numerosity reduction on `ecg0606_1[0:300]`
+    (`sax_via_window_ecg300_exact`, `sax_via_window_ecg300_mindist`), maximum alphabet size 20
+    (`sax_via_window_alphabet_20`), and edge windows `window = 1, paa = 1`
+    (`sax_via_window_w1_p1`) and `window = len(series)` (`sax_via_window_window_eq_len`).
+  - Discord search: lowest-index tie-breaking on an exact NN distance tie in both brute-force
+    and HOT-SAX (`discord_bruteforce_exact_tie`, `discord_hotsax_exact_tie`), exclusion-zone
+    boundary `len = 2*w` vs `2*w - 1` (`discord_bruteforce_exclusion_boundary`,
+    `discord_bruteforce_no_nonoverlap`), constant series (`discord_bruteforce_constant`), and
+    `+Infinity` rejection with per-language index checks (`discord_bruteforce_inf_raises`).
+  - `interpolate_nan`: `-Infinity` rejection (`interpolate_nan_neg_inf`), gap-difference and
+    intermediate-product overflow (`interpolate_nan_overflow`,
+    `interpolate_nan_prod_overflow`), each pinning the per-language message with sign and
+    index, and bit-exact `-0.0` preservation (`interpolate_nan_neg_zero`).
+  - `repair`: first-occurrence frequency-tie breaking (`repair_frequency_tie_first_occ`).
+  - `rra_discord`: multi-discord (`k = 3`, `NONE`) RePair RRA on `ecg0606_1`
+    (`rra_ecg_multi_discord_repair`, pinning top span `[431, 532)` and count 3).
+  - `saxvsm_classify`: CBF under `NONE` and `MINDIST` numerosity reduction (`saxvsm_cbf_none`,
+    `saxvsm_cbf_mindist`) and NaN imputation across 3 classes and 4 test series
+    (`saxvsm_nan_imputation`, 4 of 4 correct).
 - **Check `top_discord`** (`{"start", "end"}`): the top RRA span must equal the given one.
   Eight cases use it, seven under `EXACT` and one under `MINDIST`, and their spans are the
   same in Java, R and Python at the current pins. At GrammarViz 3.1.0, jmotif-R 1.4.0 and
@@ -129,6 +188,21 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   bootstrap.
 
 ### Changed
+- **Existing Sequitur cases aligned to Java, R and Python.** `cases/sequitur_nmw2.json`,
+  `cases/sequitur_nmw3.json` and `cases/sequitur_paper.json` are now aligned to
+  `["java", "r", "python"]` (previously `["java"]`) with `generated_by` updated and
+  `sequitur_nmw3`'s description noting that RePair and Sequitur coincide on that string; the 6
+  skipped checks are gone (`301 checks: 298 passed, 0 failed, 3 expected failures`; 294
+  harness unit tests).
+- **All six upstream pins move to current master heads (2026-12-28):** `jmotif-sax` to
+  `c44aaa7` (2.1.1-SNAPSHOT, README), `jmotif-gi` to `0ecbc12` (2.2.1-SNAPSHOT, README),
+  `sax-vsm` to `b3be950` (README, surefire bump), `grammarviz2` to `10ce2b0` (after 3.2.0;
+  RRA threshold/HOTSAX checks and bounded CLI/IO), `jmotif-R` to `e30ef17` (Sequitur and RRA
+  `grammar` argument in #77, internal header cleanup in #79), and `saxpy` to `4a7ae0a`
+  (after 2.5.0; Sequitur and RRA `grammar` argument in #63, RRA tie-break in #65, RePair
+  reserved tokens and O(1) occurrence removal in #73). Conformance results are unchanged from
+  the previous pins (`213 checks: 210 passed, 0 failed, 3 expected failures; 6 skipped
+  (implementation not aligned)`), and no golden changed (`export_goldens.py --check`).
 - **GrammarViz, jmotif-R and saxpy pins move to the master merges of the RRA ruling of
   2026-12-15**: GrammarViz2/grammarviz2_src#107 (6402ec8; pinned at 2d00ae8, which adds a
   test-plugin bump), jMotif/jmotif-R#75 (d6d02db) and seninp/saxpy#60 (6dbaa8d), none
@@ -276,6 +350,32 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
   mirrored on GrammarViz site §2.4.
 
 ### Fixed
+- **Overlapping triple runs no longer fail `r0_no_repeated_digram` (issue #25).**
+  `scripts/repair_lib.py` now counts only non-overlapping occurrences of a digram, so a triple
+  run `x x x` (such as `a a a`, which Sequitur does not compress into a rule) passes while
+  `x x x x`, `x x y x x`, `a b a b` and `a b c a b` still fail. Removed the unused
+  `r0_no_repeated_digram` field and its computation from all three drivers' output (the
+  verifier computes it from R0), and enabled `r0_no_repeated_digram: true` on
+  `sequitur_ecg_sax`.
+- **`bootstrap.sh` leaves existing user working copies untouched and honours exported `_REF`
+  overrides (issue #26).** `scripts/pin_versions.env` uses `${<NAME>_REF:-<sha>}` for all six
+  pins (so an unset or empty exported `_REF` falls back to the pin). When a `<NAME>_DIR`
+  points at an existing git checkout outside `.build/checkouts/`, `scripts/bootstrap.sh` logs
+  that the pin is not applied and builds that checkout as is; clones under `.build/checkouts/`
+  still check out moved pins, and a missing or empty `<NAME>_DIR` is cloned at the pin.
+- **Full right-hand-side grammar checks run in all three languages (issue #27).** Emptied
+  `RULE_NAMES_AS_RHS` in `scripts/verify_output.py` (at the current pins, both `jmotif-R` and
+  `saxpy` return real right-hand sides for RePair and Sequitur). All 9 non-error RePair and
+  Sequitur cases now run full recursive RHS expansion checks on Java, R and Python with no
+  `(per-rule expansions unchecked)` notes.
+- **Missing `discords` key fails empty-list discord checks.** `verify()` in
+  `scripts/verify_output.py` now requires `actual["discords"]` to be a list instead of
+  defaulting a missing key to `[]`, so `{}` fails `discord_bruteforce_constant` and
+  `discord_bruteforce_no_nonoverlap`.
+- **Non-numeric `accuracy` and `error` values fail their check instead of crashing `verify()`.**
+  `scripts/verify_output.py` checks `_is_number()` before calling `float()` in the `accuracy`
+  and `error` branch (matching the `cosines` branch), so a non-number such as R jsonlite's
+  `"NA"` reports a check failure rather than raising `ValueError`.
 - **Harness tests for the discord, `load_env` and Java argument code (CONF-10).** The 147
   unit tests passed with the discord position check disabled, with the `nn_distance` check
   disabled, with `load_env` no longer resolving `${NAME:-default}`, and with `java_args`

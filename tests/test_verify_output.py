@@ -10,10 +10,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from verify_output import _overlap, verify, verify_consensus  # noqa: E402
+import verify_output  # noqa: E402
+from verify_output import _overlap, rule_expansions_unchecked, verify, verify_consensus  # noqa: E402
 
 
 def _rra_case(window: int = 100) -> dict:
@@ -155,6 +158,26 @@ def test_verify_rra_oversized_span_fails_even_when_it_covers_the_anchor():
     # 100/240 = 0.42 of the span lies in the HOT-SAX window.
     errs = verify(_span(400, 640), case)
     assert any("HOT-SAX" in e and "100/240" in e for e in errs), errs
+
+
+def test_verify_rra_short_span_below_window_bound_fails():
+    """A span wholly inside the reference (100% of its own length) still fails if its
+    overlap is below min_frac of the window (catches removing or relaxing the window bound)."""
+    # window=100, min_frac=0.5: ov=49 -> 49/100=0.49 < 0.5, while 49/49=1.0 >= 0.5.
+    errs = verify(_span(430, 479), _rra_case(window=100))
+    assert any("HOT-SAX" in e and "49/100" in e and "of the window" in e for e in errs), errs
+    assert any("ground-truth" in e and "49/100" in e and "of the window" in e for e in errs), errs
+    assert not any("of its length" in e for e in errs), errs
+    # window=99, min_frac=0.5: ov=49 -> 49/99 < 0.5 (while 49/(99-1)=0.5 would pass).
+    errs99 = verify(_span(430, 479), _rra_case(window=99))
+    assert any("HOT-SAX" in e and "49/99" in e and "of the window" in e for e in errs99), errs99
+
+
+def test_verify_rra_short_span_at_exact_window_bound_passes():
+    """A span wholly inside the reference with overlap == min_frac * window passes
+    (catches tightening the window bound by 1 or changing < to <=)."""
+    # window=100, min_frac=0.5: ov=50 -> 50/100=0.50 >= 0.5 and 50/50=1.0 >= 0.5.
+    assert verify(_span(430, 480), _rra_case(window=100)) == []
 
 
 def test_consensus_one_whole_series_span_fails():
@@ -304,7 +327,6 @@ def _repair_out(r1_rhs: str, r1_expanded: str, rule_string_is_name: bool = False
         "input": "a b a b",
         "r0_rule_string": "R1 R1",
         "decompressed": "a b a b",
-        "r0_no_repeated_digram": True,
         "rules": [
             {"rule_id": 0, "rule_string": "R1 R1", "expanded_rule_string": "a b a b"},
             {
@@ -336,29 +358,45 @@ def test_repair_java_self_named_rule_cannot_be_expanded():
     assert any("refers to itself" in e for e in errs), errs
 
 
-def test_repair_python_r_r0_expansion_passes():
-    """saxpy and jmotif-R give rule names as rule_string; R0 expands via expanded_rule_string."""
+def test_repair_r_and_python_check_rule_right_hand_sides():
+    """Issue #27: both jmotif-R and saxpy at the current pins return right-hand sides,
+    so verify() must check per-rule expansions for them too."""
+    case = _repair_case()
+    for impl in ("r", "python"):
+        assert not rule_expansions_unchecked(case, impl), impl
+        errs_self = verify(_repair_out("", "a b", rule_string_is_name=True), case, impl=impl)
+        assert any("refers to itself" in e for e in errs_self), (impl, errs_self)
+        errs_rhs = verify(_repair_out("a b", "a c"), case, impl=impl)
+        assert any("disagrees with rule_string for rule(s) [1]" in e for e in errs_rhs), (
+            impl,
+            errs_rhs,
+        )
+
+
+def test_repair_legacy_r0_expansion_passes(monkeypatch):
+    """For an impl listed in RULE_NAMES_AS_RHS, R0 expands via expanded_rule_string."""
+    monkeypatch.setattr(verify_output, "RULE_NAMES_AS_RHS", {"legacy"})
     out = _repair_out("", "a b", rule_string_is_name=True)
-    for impl in ("python", "r"):
-        assert verify(out, _repair_case(), impl=impl) == [], impl
+    assert verify(out, _repair_case(), impl="legacy") == []
 
 
-def test_repair_python_r_wrong_rule_expansion_fails():
+def test_repair_legacy_wrong_rule_expansion_fails(monkeypatch):
     """R0 'R1 R1' with R1 expanding to 'a c' gives 'a c a c', not the input."""
+    monkeypatch.setattr(verify_output, "RULE_NAMES_AS_RHS", {"legacy"})
     out = _repair_out("", "a c", rule_string_is_name=True)
-    for impl in ("python", "r"):
-        errs = verify(out, _repair_case(), impl=impl, sax_input="a b a b")
-        assert errs == ["R0 expanded through the rules' expanded_rule_string != input"], errs
+    errs = verify(out, _repair_case(), impl="legacy", sax_input="a b a b")
+    assert errs == ["R0 expanded through the rules' expanded_rule_string != input"], errs
 
 
-def test_repair_python_r_wrong_r0_fails():
+def test_repair_legacy_wrong_r0_fails(monkeypatch):
     """A wrong R0 fails even though the library's own R0 expansion equals the input."""
+    monkeypatch.setattr(verify_output, "RULE_NAMES_AS_RHS", {"legacy"})
     out = _repair_out("", "a b", rule_string_is_name=True)
     out["r0_rule_string"] = out["rules"][0]["rule_string"] = "R1 a b"
     case = {"params": {}, "expect": {"decompress_equals_input": True}}
-    assert verify(out, case, impl="python") == []  # 'a b a b' again: still the input
+    assert verify(out, case, impl="legacy") == []  # 'a b a b' again: still the input
     out["r0_rule_string"] = "R1 R2"
-    errs = verify(out, case, impl="r")
+    errs = verify(out, case, impl="legacy")
     assert errs == ["R0 refers to rules missing from the output: R2"], errs
 
 
@@ -368,11 +406,21 @@ def test_repair_missing_fields_fail():
     assert "missing decompressed or input in output" in errs, errs
 
 
-def test_repair_digram_check_ignores_the_driver_flag():
+def test_repair_digram_check_runs_on_java_output_with_rule_names():
     out = _repair_out("a b", "a b")
-    out["r0_rule_string"] = out["rules"][0]["rule_string"] = "R1 R1 R1"
+    out["r0_rule_string"] = out["rules"][0]["rule_string"] = "R1 R1 R1 R1"
     case = {"params": {}, "expect": {"r0_no_repeated_digram": True}}
     assert verify(out, case, impl="java") == ["R0 contains a repeated digram"]
+
+
+def test_r0_no_repeated_digram_allows_overlapping_triple_run():
+    """Issue #25: 'a a a' has only overlapping pairs; distinct and non-overlapping repeats fail."""
+    case = {"params": {}, "expect": {"r0_no_repeated_digram": True}}
+    assert verify({"r0_rule_string": "a a a"}, case) == []
+    assert verify({"r0_rule_string": "a a a a"}, case) == ["R0 contains a repeated digram"]
+    assert verify({"r0_rule_string": "a a b a a"}, case) == ["R0 contains a repeated digram"]
+    assert verify({"r0_rule_string": "a b a b"}, case) == ["R0 contains a repeated digram"]
+    assert verify({"r0_rule_string": "a b c a b"}, case) == ["R0 contains a repeated digram"]
 
 
 def test_repair_driver_input_must_match_case_input():
@@ -502,3 +550,205 @@ def test_verify_malformed_rra_discords_fail_instead_of_raising():
     case = {"params": {"window": 50}, "aligned": ["java"],
             "expect": {"rra_discord_count": 1, "rra_discords_in_region": {"start": 300, "end": 311}}}
     assert verify(ok, case) == []
+
+
+# --- saxvsm_cosine checks -------------------------------------------------------------
+
+
+def _cosine_case(tol: float | None = 1e-12) -> dict:
+    expect: dict = {"cosines": {"c1": 0.6666666666666666, "c2": 0.25}}
+    if tol is not None:
+        expect["tolerance"] = {"cosine": tol}
+    return {"operation": "saxvsm_cosine", "params": {}, "expect": expect}
+
+
+def test_cosines_matching_within_tolerance_pass():
+    actual = {"cosines": {"c1": 0.6666666666666667, "c2": 0.25}}
+    assert verify(actual, _cosine_case(1e-15)) == []
+
+
+def test_cosines_missing_key_in_output_fails():
+    assert verify({}, _cosine_case()) == ["missing cosines in output"]
+    assert verify({"cosines": None}, _cosine_case()) == ["missing cosines in output"]
+
+
+def test_cosines_class_set_mismatch_extra_and_missing_fail():
+    # renamed class set
+    errs_renamed = verify({"cosines": {"X1": 0.6666666666666666, "X2": 0.25}}, _cosine_case())
+    assert errs_renamed == ["cosines classes ['X1', 'X2'] != ['c1', 'c2']"]
+    # extra class
+    errs_extra = verify(
+        {"cosines": {"c1": 0.6666666666666666, "c2": 0.25, "c3": 0.0}}, _cosine_case()
+    )
+    assert errs_extra == ["cosines classes ['c1', 'c2', 'c3'] != ['c1', 'c2']"]
+    # missing class
+    errs_missing = verify({"cosines": {"c1": 0.6666666666666666}}, _cosine_case())
+    assert errs_missing == ["cosines classes ['c1'] != ['c1', 'c2']"]
+
+
+def test_cosines_second_class_mismatch_fails():
+    actual = {"cosines": {"c1": 0.6666666666666666, "c2": 0.26}}
+    errs = verify(actual, _cosine_case())
+    assert len(errs) == 1 and errs[0].startswith("cosines['c2'] 0.26 != 0.25")
+
+
+def test_cosines_tolerance_is_honoured_and_just_above_fails():
+    # Custom tighter tolerance catches a 1e-13 diff that default 1e-12 would accept.
+    actual_tight = {"cosines": {"c1": 0.6666666666666666 + 1e-13, "c2": 0.25}}
+    assert verify(actual_tight, _cosine_case(None)) == []
+    errs_tight = verify(actual_tight, _cosine_case(1e-15))
+    assert len(errs_tight) == 1 and errs_tight[0].endswith("(tol=1e-15)")
+
+    # Custom wider tolerance accepts a 5e-4 diff, while 1.1e-3 (just above 1e-3) fails.
+    assert verify({"cosines": {"c1": 0.6666666666666666, "c2": 0.2505}}, _cosine_case(1e-3)) == []
+    errs_over = verify({"cosines": {"c1": 0.6666666666666666, "c2": 0.2511}}, _cosine_case(1e-3))
+    assert len(errs_over) == 1 and errs_over[0].endswith("(tol=0.001)")
+
+
+def test_cosines_non_number_fails_without_raising():
+    for bad in ("NA", None, True, [0.25]):
+        errs = verify({"cosines": {"c1": 0.6666666666666666, "c2": bad}}, _cosine_case())
+        assert len(errs) == 1 and "cosines['c2']" in errs[0], (bad, errs)
+
+
+def test_accuracy_and_error_non_number_fail_without_raising():
+    case = {"params": {}, "expect": {"accuracy": 1.0, "error": 0.0}}
+    for bad in ("NA", None, True, [1.0]):
+        errs = verify({"accuracy": bad, "error": bad}, case)
+        assert len(errs) == 2 and any("accuracy" in e for e in errs) and any("error" in e for e in errs), (
+            bad,
+            errs,
+        )
+
+
+def test_empty_discords_expectation_rejects_missing_discords_key():
+    case = {
+        "operation": "discord_bruteforce",
+        "expect": {"discords": [], "tolerance": {"nn_distance": 1e-6}},
+    }
+    assert verify({"discords": []}, case) == []
+    assert verify({}, case) == ["missing discords in output"]
+    assert verify({"discords": None}, case) == ["missing discords in output"]
+
+
+# --- rra_discords: rank-ordered RRA spans ---------------------------------------------
+
+
+def _rra_multi_case() -> dict:
+    return {
+        "params": {"window": 100},
+        "aligned": ["java", "r", "python"],
+        "expect": {
+            "rra_discords": [
+                {"start": 431, "end": 532},
+                {"start": 318, "end": 419},
+                {"start": 18, "end": 119},
+            ]
+        },
+    }
+
+
+def test_verify_rra_discords_exact_rank_order_passes():
+    out = {
+        "rra_discords": [
+            {"start": 431, "end": 532},
+            {"start": 318, "end": 419},
+            {"start": 18, "end": 119},
+        ]
+    }
+    assert verify(out, _rra_multi_case()) == []
+
+
+@pytest.mark.parametrize(
+    "actual, expect_override, expected_errors",
+    [
+        (
+            {
+                "rra_discords": [
+                    {"start": 431, "end": 532},
+                    {"start": 319, "end": 419},
+                    {"start": 18, "end": 119},
+                ]
+            },
+            None,
+            ["rra_discords[1] [319, 419) != [318, 419)"],
+        ),
+        (
+            {
+                "rra_discords": [
+                    {"start": 431, "end": 532},
+                    {"start": 318, "end": 420},
+                    {"start": 18, "end": 119},
+                ]
+            },
+            None,
+            ["rra_discords[1] [318, 420) != [318, 419)"],
+        ),
+        (
+            {
+                "rra_discords": [
+                    {"start": 18, "end": 119},
+                    {"start": 318, "end": 419},
+                    {"start": 431, "end": 532},
+                ]
+            },
+            None,
+            [
+                "rra_discords[0] [18, 119) != [431, 532)",
+                "rra_discords[2] [431, 532) != [18, 119)",
+            ],
+        ),
+        (
+            {
+                "rra_discords": [
+                    {"start": 431, "end": 532},
+                    {"start": 318, "end": 419},
+                ]
+            },
+            None,
+            ["2 RRA discords != 3"],
+        ),
+        (
+            {
+                "rra_discords": [
+                    {"start": 431, "end": 532},
+                    {"start": 318, "end": 419},
+                    {"start": 18, "end": 119},
+                    {"start": 700, "end": 800},
+                ]
+            },
+            None,
+            ["4 RRA discords != 3"],
+        ),
+        (
+            {},
+            None,
+            ["missing rra_discords in output"],
+        ),
+        (
+            {"rra_discords": [{"start": "431", "end": 532}]},
+            None,
+            ["malformed rra_discords item 0: {'start': '431', 'end': 532}"],
+        ),
+        (
+            {"rra_discords": [{"start": 431, "end": 532}]},
+            {"rra_discords": [{"start": 431, "end": 532, "ennd": 532}]},
+            ["unknown key(s) in an expect.rra_discords item: ennd"],
+        ),
+    ],
+    ids=[
+        "wrong-start-right-end",
+        "right-start-wrong-end",
+        "swapped-order",
+        "missing-span",
+        "extra-fourth-span",
+        "missing-key",
+        "malformed-item",
+        "misspelt-expect-key",
+    ],
+)
+def test_verify_rra_discords_failures(actual, expect_override, expected_errors):
+    case = _rra_multi_case()
+    if expect_override is not None:
+        case["expect"] = expect_override
+    assert verify(actual, case) == expected_errors

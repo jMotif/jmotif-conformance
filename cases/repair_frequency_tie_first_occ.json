@@ -1,0 +1,35 @@
+{
+  "id": "repair_frequency_tie_first_occ",
+  "sax_string_file": "datasets/repair_tie_first_occ.txt",
+  "operation": "repair",
+  "params": {},
+  "expect": {
+    "r0_rule_string": "R3 R3",
+    "rules": [
+      {
+        "rule_id": 1,
+        "rule_string": "a b",
+        "expanded_rule_string": "a b"
+      },
+      {
+        "rule_id": 2,
+        "rule_string": "R1 c",
+        "expanded_rule_string": "a b c"
+      },
+      {
+        "rule_id": 3,
+        "rule_string": "R2 d",
+        "expanded_rule_string": "a b c d"
+      }
+    ],
+    "decompress_equals_input": true,
+    "r0_no_repeated_digram": true
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins RePair frequency-tie breaking by first occurrence on 'a b c d a b c d' (digrams 'a b', 'b c', 'c d' all occur twice) and checks rule_string right-hand sides.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}
