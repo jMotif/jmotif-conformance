@@ -502,3 +502,62 @@ def test_verify_malformed_rra_discords_fail_instead_of_raising():
     case = {"params": {"window": 50}, "aligned": ["java"],
             "expect": {"rra_discord_count": 1, "rra_discords_in_region": {"start": 300, "end": 311}}}
     assert verify(ok, case) == []
+
+
+# --- saxvsm_cosine checks -------------------------------------------------------------
+
+
+def _cosine_case(tol: float | None = 1e-12) -> dict:
+    expect: dict = {"cosines": {"c1": 0.6666666666666666, "c2": 0.25}}
+    if tol is not None:
+        expect["tolerance"] = {"cosine": tol}
+    return {"operation": "saxvsm_cosine", "params": {}, "expect": expect}
+
+
+def test_cosines_matching_within_tolerance_pass():
+    actual = {"cosines": {"c1": 0.6666666666666667, "c2": 0.25}}
+    assert verify(actual, _cosine_case(1e-15)) == []
+
+
+def test_cosines_missing_key_in_output_fails():
+    assert verify({}, _cosine_case()) == ["missing cosines in output"]
+    assert verify({"cosines": None}, _cosine_case()) == ["missing cosines in output"]
+
+
+def test_cosines_class_set_mismatch_extra_and_missing_fail():
+    # renamed class set
+    errs_renamed = verify({"cosines": {"X1": 0.6666666666666666, "X2": 0.25}}, _cosine_case())
+    assert errs_renamed == ["cosines classes ['X1', 'X2'] != ['c1', 'c2']"]
+    # extra class
+    errs_extra = verify(
+        {"cosines": {"c1": 0.6666666666666666, "c2": 0.25, "c3": 0.0}}, _cosine_case()
+    )
+    assert errs_extra == ["cosines classes ['c1', 'c2', 'c3'] != ['c1', 'c2']"]
+    # missing class
+    errs_missing = verify({"cosines": {"c1": 0.6666666666666666}}, _cosine_case())
+    assert errs_missing == ["cosines classes ['c1'] != ['c1', 'c2']"]
+
+
+def test_cosines_second_class_mismatch_fails():
+    actual = {"cosines": {"c1": 0.6666666666666666, "c2": 0.26}}
+    errs = verify(actual, _cosine_case())
+    assert len(errs) == 1 and errs[0].startswith("cosines['c2'] 0.26 != 0.25")
+
+
+def test_cosines_tolerance_is_honoured_and_just_above_fails():
+    # Custom tighter tolerance catches a 1e-13 diff that default 1e-12 would accept.
+    actual_tight = {"cosines": {"c1": 0.6666666666666666 + 1e-13, "c2": 0.25}}
+    assert verify(actual_tight, _cosine_case(None)) == []
+    errs_tight = verify(actual_tight, _cosine_case(1e-15))
+    assert len(errs_tight) == 1 and errs_tight[0].endswith("(tol=1e-15)")
+
+    # Custom wider tolerance accepts a 5e-4 diff, while 1.1e-3 (just above 1e-3) fails.
+    assert verify({"cosines": {"c1": 0.6666666666666666, "c2": 0.2505}}, _cosine_case(1e-3)) == []
+    errs_over = verify({"cosines": {"c1": 0.6666666666666666, "c2": 0.2511}}, _cosine_case(1e-3))
+    assert len(errs_over) == 1 and errs_over[0].endswith("(tol=0.001)")
+
+
+def test_cosines_non_number_fails_without_raising():
+    for bad in ("NA", None, True, [0.25]):
+        errs = verify({"cosines": {"c1": 0.6666666666666666, "c2": bad}}, _cosine_case())
+        assert len(errs) == 1 and "cosines['c2']" in errs[0], (bad, errs)

@@ -110,7 +110,12 @@ public class ConformanceRunner {
           throw new IllegalArgumentException("--sax-string-file is required");
         }
         String saxString = loadSaxString(Paths.get(repoRoot, saxStringFile));
-        printRepairResult(saxString, repair(saxString));
+        try {
+          printRepairResult(saxString, repair(saxString));
+        }
+        catch (IllegalArgumentException e) {
+          printRaised(e);
+        }
         break;
       case "sequitur":
         if (saxStringFile == null) {

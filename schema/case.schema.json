@@ -67,6 +67,7 @@
         "repair",
         "sequitur",
         "saxvsm_classify",
+        "saxvsm_cosine",
         "rra_discord",
         "interpolate_nan"
       ]
@@ -200,10 +201,37 @@
         ],
         "properties": {
           "operation": {
-            "enum": [
-              "repair",
-              "sequitur"
+            "const": "repair"
+          }
+        }
+      },
+      "then": {
+        "required": [],
+        "properties": {
+          "params": {
+            "$ref": "#/$defs/params_none"
+          },
+          "expect": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/expect_grammar"
+              },
+              {
+                "$ref": "#/$defs/expect_raises"
+              }
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "const": "sequitur"
           }
         }
       },
@@ -270,6 +298,28 @@
           },
           "expect": {
             "$ref": "#/$defs/expect_saxvsm"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "const": "saxvsm_cosine"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "$ref": "#/$defs/params_saxvsm_cosine"
+          },
+          "expect": {
+            "$ref": "#/$defs/expect_saxvsm_cosine"
           }
         }
       }
@@ -555,6 +605,34 @@
       "additionalProperties": false,
       "properties": {}
     },
+    "word_bag": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "params_saxvsm_cosine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "train_bags": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/word_bag"
+          }
+        },
+        "test_bag": {
+          "$ref": "#/$defs/word_bag"
+        }
+      },
+      "required": [
+        "train_bags",
+        "test_bag"
+      ]
+    },
     "expect_discords": {
       "type": "object",
       "additionalProperties": false,
@@ -705,6 +783,32 @@
         }
       },
       "minProperties": 1
+    },
+    "expect_saxvsm_cosine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cosines": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "tolerance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cosine": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "required": [
+        "cosines"
+      ]
     },
     "expect_raises": {
       "description": "The call fails with the language's invalid-argument error (Java IllegalArgumentException, Python ValueError, R error) whose message contains message_contains (one text, or one per language), case ignored.",

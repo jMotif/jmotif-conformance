@@ -93,3 +93,44 @@ def test_schema_rejects_xfail_without_findings():
     case = _good_case()
     case["xfail"] = {"reason": "known divergence"}
     assert _validate(case)
+
+
+def _good_cosine_case() -> dict:
+    return json.loads((ROOT / "cases" / "saxvsm_cosine_oov.json").read_text(encoding="utf-8"))
+
+
+def test_schema_pins_saxvsm_cosine_required_keys_and_shapes():
+    assert _validate(_good_cosine_case()) == []
+
+    # Missing required params keys
+    for key in ("train_bags", "test_bag"):
+        case = _good_cosine_case()
+        del case["params"][key]
+        assert _validate(case), f"missing params.{key} should fail"
+
+    # Empty bags or bad word counts
+    for bad_params in (
+        {"train_bags": {}, "test_bag": {"a": 1}},
+        {"train_bags": {"c1": {}}, "test_bag": {"a": 1}},
+        {"train_bags": {"c1": {"a": 0}}, "test_bag": {"a": 1}},
+        {"train_bags": {"c1": {"a": 1.5}}, "test_bag": {"a": 1}},
+        {"train_bags": {"c1": {"a": 1}}, "test_bag": {}},
+        {"train_bags": {"c1": {"a": 1}}, "test_bag": {"a": -1}},
+        {"train_bags": {"c1": {"a": 1}}, "test_bag": {"a": 1}, "extra": 1},
+    ):
+        case = _good_cosine_case()
+        case["params"] = bad_params
+        assert _validate(case), bad_params
+
+    # Missing or malformed expect.cosines / tolerance
+    for bad_expect in (
+        {},
+        {"cosines": {}},
+        {"cosines": {"c1": "0.5"}},
+        {"cosines": {"c1": 0.5}, "tolerance": {"cosine": -1e-12}},
+        {"cosines": {"c1": 0.5}, "tolerance": {"accuracy": 1e-12}},
+        {"cosines": {"c1": 0.5}, "extra": True},
+    ):
+        case = _good_cosine_case()
+        case["expect"] = bad_expect
+        assert _validate(case), bad_expect

@@ -95,6 +95,13 @@ def run_case(case: dict) -> dict:
     if op == "sequitur":
         return run_sequitur(load_sax_string(case, repo_root()))
 
+    if op == "saxvsm_cosine":
+        from saxpy.saxvsm import bags_to_tfidf, cosine_distance
+
+        tfidf = bags_to_tfidf(params["train_bags"])
+        dists = cosine_distance(tfidf, params["test_bag"])
+        return {"cosines": {cls: 1.0 - float(dists[cls]) for cls in sorted(dists)}}
+
     if op == "saxvsm_classify":
         from saxpy.saxvsm import classify_series, train_tfidf
 

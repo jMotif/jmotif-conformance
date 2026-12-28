@@ -20,6 +20,7 @@ CHECK_KEYS = {
     "error",
     "correct",
     "total",
+    "cosines",
     "discords",
     "sax_windows",
     "sax_window_count",
@@ -47,7 +48,7 @@ BOOLEAN_KEYS = {
     "interpolated_bits_agree",
 }
 _NESTED_KEYS = {
-    "tolerance": {"nn_distance", "accuracy"},
+    "tolerance": {"nn_distance", "accuracy", "cosine"},
     "top_discord": {"start", "end"},
     "rra_ground_truth": {"start", "end", "min_overlap_fraction"},
     "rra_discords_in_region": {"start", "end"},
@@ -75,6 +76,10 @@ RAISES_TYPES = {"java": "java.lang.IllegalArgumentException", "python": "ValueEr
 
 def _close(actual: float, expected: float, tol: float) -> bool:
     return math.isclose(actual, expected, rel_tol=0.0, abs_tol=tol)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def double_bits(value: float) -> str:
@@ -380,6 +385,23 @@ def verify(
     for key in ("correct", "total"):
         if key in expect and actual.get(key) != expect[key]:
             errors.append(f"{key} {actual.get(key)!r} != {expect[key]!r}")
+
+    if "cosines" in expect:
+        tol = expect.get("tolerance", {}).get("cosine", 1e-12)
+        got = actual.get("cosines")
+        if not isinstance(got, dict):
+            errors.append("missing cosines in output")
+        else:
+            want = expect["cosines"]
+            if set(got) != set(want):
+                errors.append(f"cosines classes {sorted(got)} != {sorted(want)}")
+            else:
+                for cls in sorted(want):
+                    val = got[cls]
+                    if not _is_number(val) or not _close(float(val), float(want[cls]), tol):
+                        errors.append(
+                            f"cosines[{cls!r}] {val!r} != {want[cls]!r} (tol={tol})"
+                        )
 
     if "discords" in expect:
         tol = expect.get("tolerance", {}).get("nn_distance", 1e-6)

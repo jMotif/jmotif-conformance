@@ -303,6 +303,29 @@ def test_java_rra_args_omits_grammar_when_absent(monkeypatch):
     assert "--grammar" not in _options(args[len(prefix) :])
 
 
+def test_java_saxvsm_cosine_args_pass_all_bags_and_test_bag(monkeypatch):
+    """saxvsm_cosine forwards --operation, every --bag, and every word in --test-bag."""
+    monkeypatch.setenv("JAVA_SAXVSM_CLASSPATH", "vsm-cp")
+    case = {
+        "operation": "saxvsm_cosine",
+        "params": {
+            "train_bags": {"c1": {"a": 3, "b": 1}, "c2": {"b": 1, "c": 3}},
+            "test_bag": {"a": 2, "b": 1, "unseen": 2},
+        },
+    }
+    args = java_args(case, Path("/r"))
+    prefix = ["java", _LOGGING, "-cp", "vsm-cp", "net.seninp.jmotif.SaxVSMConformanceRunner"]
+    assert args[: len(prefix)] == prefix
+    rest = args[len(prefix) :]
+    assert len(rest) % 2 == 0
+    pairs = list(zip(rest[0::2], rest[1::2], strict=True))
+    assert ("--operation", "saxvsm_cosine") in pairs
+    bags = [v for k, v in pairs if k == "--bag"]
+    assert bags == ["c1:a=3,b=1", "c2:b=1,c=3"]
+    test_bags = [v for k, v in pairs if k == "--test-bag"]
+    assert test_bags == ["a=2,b=1,unseen=2"]
+
+
 def test_options_reject_a_repeated_option():
     with pytest.raises(AssertionError, match="repeated option"):
         _options(["--window", "100", "--window", "100"])

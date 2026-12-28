@@ -186,6 +186,10 @@ run_interpolate_nan <- function(case) {
   list(input_bits = I(double_bits(values)), values_bits = I(double_bits(imputed)))
 }
 
+wordbag_from_list <- function(bag) {
+  data.frame(words = names(bag), counts = as.integer(unlist(bag)), stringsAsFactors = FALSE)
+}
+
 run_case <- function(case, root) {
   op <- case$operation
   params <- case$params
@@ -216,6 +220,14 @@ run_case <- function(case, root) {
 
   if (op == "saxvsm_classify") {
     return(run_saxvsm_classify(case, root))
+  }
+
+  if (op == "saxvsm_cosine") {
+    bags <- lapply(params$train_bags, wordbag_from_list)
+    tfidf <- bags_to_tfidf(bags)
+    res <- cosine_sim(list(bag = wordbag_from_list(params$test_bag), tfidf = tfidf))
+    cos_map <- setNames(as.list(as.numeric(res$cosines)), res$classes)
+    return(list(cosines = cos_map))
   }
 
   series <- load_series(case, root)

@@ -18,6 +18,7 @@ OPERATIONS = {
     "repair",
     "sequitur",
     "saxvsm_classify",
+    "saxvsm_cosine",
     "rra_discord",
     "interpolate_nan",
 }

@@ -98,12 +98,24 @@ def java_rra_args(case: dict, root: Path) -> list[str]:
 
 def java_saxvsm_args(case: dict, root: Path) -> list[str]:
     params = case.get("params", {})
-    return [
+    op = case["operation"]
+    base = [
         "java",
         java_logging_arg(root),
         "-cp",
         os.environ["JAVA_SAXVSM_CLASSPATH"],
         "net.seninp.jmotif.SaxVSMConformanceRunner",
+    ]
+    if op == "saxvsm_cosine":
+        args = [*base, "--operation", op]
+        for label, bag in params["train_bags"].items():
+            pairs = ",".join(f"{w}={int(c)}" for w, c in bag.items())
+            args.extend(["--bag", f"{label}:{pairs}"])
+        pairs = ",".join(f"{w}={int(c)}" for w, c in params["test_bag"].items())
+        args.extend(["--test-bag", pairs])
+        return args
+    return [
+        *base,
         "--repo-root",
         str(root),
         "--train",
@@ -124,7 +136,7 @@ def java_saxvsm_args(case: dict, root: Path) -> list[str]:
 
 
 def java_args(case: dict, root: Path) -> list[str]:
-    if case["operation"] == "saxvsm_classify":
+    if case["operation"] in {"saxvsm_classify", "saxvsm_cosine"}:
         return java_saxvsm_args(case, root)
     if case["operation"] == "rra_discord":
         return java_rra_args(case, root)
