@@ -1,0 +1,26 @@
+{
+  "id": "saxvsm_nan_imputation",
+  "operation": "saxvsm_classify",
+  "train": "datasets/saxvsm_nan_train.txt",
+  "test": "datasets/saxvsm_nan_test.txt",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 4,
+    "threshold": 0.01,
+    "nr_strategy": "EXACT"
+  },
+  "expect": {
+    "accuracy": 1.0,
+    "error": 0.0,
+    "correct": 4,
+    "total": 4
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins linear NaN imputation inside SAX-VSM training and classification across 3 classes and 4 test series (4 of 4 correct, accuracy 1.0, error 0.0).",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

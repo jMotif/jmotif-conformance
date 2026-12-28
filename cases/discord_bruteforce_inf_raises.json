@@ -1,0 +1,30 @@
+{
+  "id": "discord_bruteforce_inf_raises",
+  "series": "datasets/series_with_inf_6.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 2,
+    "num_discords": 1,
+    "threshold": 0.01
+  },
+  "expect": {
+    "raises": {
+      "message_contains": {
+        "java": "series must be finite, got Inf at index 2",
+        "python": "series must be finite, got Inf at index 2",
+        "r": "series must be finite, got Inf at index 3"
+      }
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins rejection of +Infinity at index 2 (3 in R) in a brute-force discord search series.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

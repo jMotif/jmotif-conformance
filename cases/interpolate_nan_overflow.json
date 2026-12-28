@@ -1,0 +1,26 @@
+{
+  "id": "interpolate_nan_overflow",
+  "operation": "interpolate_nan",
+  "values": [
+    "1.7e308",
+    "NaN",
+    "-1.7e308"
+  ],
+  "params": {},
+  "expect": {
+    "raises": {
+      "message_contains": {
+        "java": "series must be finite, got -Inf at index 1",
+        "python": "series must be finite, got -Inf at index 1",
+        "r": "series must be finite, got -Inf at index 2"
+      }
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins rejection when x[i1] - x[i0] overflows to -Inf at index 1 (2 in R) during NaN gap interpolation.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

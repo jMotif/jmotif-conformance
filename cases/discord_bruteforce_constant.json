@@ -1,0 +1,27 @@
+{
+  "id": "discord_bruteforce_constant",
+  "series": "datasets/constant_30.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_bruteforce",
+  "params": {
+    "window": 6,
+    "num_discords": 2,
+    "threshold": 0.01
+  },
+  "expect": {
+    "discords": [],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Constant series: all windows z-normalize to zeros (NN distance 0 < 1e-9), so no discord is reported.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a), export_goldens.py"
+}

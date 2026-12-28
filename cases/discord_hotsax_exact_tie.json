@@ -1,0 +1,39 @@
+{
+  "id": "discord_hotsax_exact_tie",
+  "series": "datasets/discord_exact_tie_40.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "discord_hotsax",
+  "params": {
+    "window": 6,
+    "paa": 3,
+    "alphabet": 3,
+    "num_discords": 3,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "discords": [
+      {
+        "position": 3,
+        "nn_distance": 1.6215962156725812
+      },
+      {
+        "position": 22,
+        "nn_distance": 1.6215962156725812
+      }
+    ],
+    "tolerance": {
+      "nn_distance": 1e-06
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins lowest-index tie-breaking in HOT-SAX on the exact NN distance tie between positions 3 and 22.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a), export_goldens.py"
+}

@@ -8,6 +8,28 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **20 cross-language conformance cases** covering behaviours where Java, R and Python already
+  agree at the new pins (67 new checks, all passing; `280 checks: 277 passed, 0 failed, 3
+  expected failures; 6 skipped (implementation not aligned)`; 288 harness unit tests):
+  - `sax_via_window`: `EXACT` and `MINDIST` numerosity reduction on `ecg0606_1[0:300]`
+    (`sax_via_window_ecg300_exact`, `sax_via_window_ecg300_mindist`), maximum alphabet size 20
+    (`sax_via_window_alphabet_20`), and edge windows `window = 1, paa = 1`
+    (`sax_via_window_w1_p1`) and `window = len(series)` (`sax_via_window_window_eq_len`).
+  - Discord search: lowest-index tie-breaking on an exact NN distance tie in both brute-force
+    and HOT-SAX (`discord_bruteforce_exact_tie`, `discord_hotsax_exact_tie`), exclusion-zone
+    boundary `len = 2*w` vs `2*w - 1` (`discord_bruteforce_exclusion_boundary`,
+    `discord_bruteforce_no_nonoverlap`), constant series (`discord_bruteforce_constant`), and
+    `+Infinity` rejection with per-language index checks (`discord_bruteforce_inf_raises`).
+  - `interpolate_nan`: `-Infinity` rejection (`interpolate_nan_neg_inf`), gap-difference and
+    intermediate-product overflow (`interpolate_nan_overflow`,
+    `interpolate_nan_prod_overflow`), each pinning the per-language message with sign and
+    index, and bit-exact `-0.0` preservation (`interpolate_nan_neg_zero`).
+  - `repair`: first-occurrence frequency-tie breaking (`repair_frequency_tie_first_occ`).
+  - `rra_discord`: multi-discord (`k = 3`, `NONE`) RePair RRA on `ecg0606_1`
+    (`rra_ecg_multi_discord_repair`, pinning top span `[431, 532)` and count 3).
+  - `saxvsm_classify`: CBF under `NONE` and `MINDIST` numerosity reduction (`saxvsm_cbf_none`,
+    `saxvsm_cbf_mindist`) and NaN imputation across 3 classes and 4 test series
+    (`saxvsm_nan_imputation`, 4 of 4 correct).
 - **Check `top_discord`** (`{"start", "end"}`): the top RRA span must equal the given one.
   Eight cases use it, seven under `EXACT` and one under `MINDIST`, and their spans are the
   same in Java, R and Python at the current pins. At GrammarViz 3.1.0, jmotif-R 1.4.0 and

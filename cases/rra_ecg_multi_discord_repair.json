@@ -1,0 +1,33 @@
+{
+  "id": "rra_ecg_multi_discord_repair",
+  "series": "datasets/ecg0606_1.csv",
+  "slice": [
+    0,
+    null
+  ],
+  "operation": "rra_discord",
+  "params": {
+    "window": 100,
+    "paa": 4,
+    "alphabet": 4,
+    "num_discords": 3,
+    "threshold": 0.01,
+    "nr_strategy": "NONE",
+    "seed": 0
+  },
+  "expect": {
+    "top_discord": {
+      "start": 431,
+      "end": 532
+    },
+    "rra_discord_count": 3,
+    "rra_consensus_min_fraction": 0.5
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins top discord [431, 532) and count (k=3) for multi-discord RRA on ecg0606_1 under RePair and NONE numerosity reduction.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}

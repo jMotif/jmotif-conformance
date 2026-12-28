@@ -1,0 +1,25 @@
+{
+  "id": "interpolate_nan_neg_inf",
+  "operation": "interpolate_nan",
+  "values": [
+    "NaN",
+    "-Infinity"
+  ],
+  "params": {},
+  "expect": {
+    "raises": {
+      "message_contains": {
+        "java": "series must be finite, got -Inf at index 1",
+        "python": "series must be finite, got -Inf at index 1",
+        "r": "series must be finite, got -Inf at index 2"
+      }
+    }
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "description": "Pins rejection of -Infinity at index 1 (2 in R) before filling a leading NaN.",
+  "generated_by": "saxpy 2.5.0 (4a7ae0a) (driver output)"
+}
