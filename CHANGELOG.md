@@ -8,6 +8,17 @@ releases yet — the repo tracks `master` and pins upstream implementations in C
 ## [Unreleased]
 
 ### Added
+- **Two SAX-VSM tie cases on CBF** (all 900 test series; new datasets
+  `cbf_train_1_6_4.txt` and `cbf_train_1_2_6_4.txt`, rows of `cbf_train.txt`;
+  `316 checks: 307 passed, 0 failed, 9 expected failures`; 343 harness unit tests):
+  - `saxvsm_cbf_tie` (`EXACT`, rows 1, 6 and 4; `xfail` on `python`, finding `PY-33`): Java
+    and R count a tie across all classes as a miss and score 329; saxpy takes the square
+    root of the product of the squared norms, and the rounding breaks 90 such ties; it
+    scores 398 until saxpy 2.6.0.
+  - `saxvsm_cbf_near_tie` (`NONE`, rows 1, 2, 6 and 4; `xfail` on `r`, finding `R-30`, and
+    on `python`, finding `PY-33`): Java scores 368; jmotif-R leaves words outside the model
+    out of the query norm and scores 375 until jmotif-R 1.5.0; saxpy's rounding changes the
+    class on 74 series and it scores 376 until saxpy 2.6.0.
 - **Optional `expect.rra_discords` check** in `schema/case.schema.json` and
   `scripts/verify_output.py` verifying every rank-ordered RRA span (and count) on each aligned
   port, enabled on `rra_ecg_multi_discord_repair` and `rra_ecg_exact_sequitur` in place of

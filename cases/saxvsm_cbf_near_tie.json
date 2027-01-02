@@ -1,0 +1,37 @@
+{
+  "id": "saxvsm_cbf_near_tie",
+  "operation": "saxvsm_classify",
+  "train": "datasets/cbf_train_1_2_6_4.txt",
+  "test": "datasets/cbf_test.txt",
+  "params": {
+    "window": 120,
+    "paa": 3,
+    "alphabet": 3,
+    "threshold": 0.01,
+    "nr_strategy": "NONE"
+  },
+  "expect": {
+    "accuracy": 0.4088888888888889,
+    "error": 0.5911111111111111,
+    "correct": 368,
+    "total": 900
+  },
+  "aligned": [
+    "java",
+    "r",
+    "python"
+  ],
+  "xfail": {
+    "reason": "jmotif-R leaves words outside the TF-IDF model out of the query norm (375 correct, not 368); jmotif-R 1.5.0 is to use the full norm. saxpy takes the square root of the product of the squared norms, so rounding changes the class on 74 series (376); saxpy 2.6.0 is to divide by the product of the norms.",
+    "findings": [
+      "R-30",
+      "PY-33"
+    ],
+    "checks": [
+      "r",
+      "python"
+    ]
+  },
+  "description": "Pins SAX-VSM classification on CBF training rows 1, 2, 6 and 4 (one-based) under NONE. On test row 9 Java's cosine for class 2 exceeds class 1's by one ulp.",
+  "generated_by": "sax-vsm_classic b3be950 (Java driver output)"
+}

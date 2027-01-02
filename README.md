@@ -72,7 +72,7 @@ to the current directory or to `cases/`.
 The run prints one line per check: `OK`, `FAIL`, `XFAIL` for an expected failure, `XPASS` for
 an expected failure that passed, `SKIP` for an implementation the case is not aligned to. It
 ends with the totals, which at the current pins read
-`310 checks: 304 passed, 0 failed, 6 expected failures`.
+`316 checks: 307 passed, 0 failed, 9 expected failures`.
 The run exits non-zero when a check fails; when a case is malformed (an unknown `expect` key,
 a missing or empty `aligned` list, an unknown language name); when an expected failure passes
 and every check listed for it ran; or when no check ran.
@@ -140,7 +140,7 @@ implementations can agree:
 | `discord_hotsax` (`NONE`) | A | discord `position` + `nn_distance`; the number of discords. On the eleven inputs the two operations share, the goldens equal the brute-force goldens. | `nn_distance` 1e-6 (1e-15 in the `sine_eps` cases) |
 | `repair` | A | R0 has no repeated digram; R0 expanded by the harness == input; R0 rule string and rules on short inputs (tie-free and first-occurrence tie-breaking) | exact |
 | `sequitur` | A | R0 rule string and rules; decompress == input; no repeated digram in R0 | exact |
-| `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF (`NONE`, `EXACT`, `MINDIST`), Gun_Point and a synthetic NaN-imputation dataset | `accuracy` 1e-12 |
+| `saxvsm_classify` | A | `correct`, `total`, `accuracy`, `error` at fixed parameters on CBF (`NONE`, `EXACT`, `MINDIST`, all-class ties and near ties), Gun_Point and a synthetic NaN-imputation dataset | `accuracy` 1e-12 |
 | `saxvsm_cosine` | A | TF-IDF cosine similarity per class on explicit training and query word bags, including class-label preservation | `cosine` 1e-15 (default 1e-12) |
 | `rra_discord` | B | see [RRA region checks](#rra-region-checks) | overlap ≥ 50%; exact top span in ten cases, all spans in two |
 
@@ -304,11 +304,12 @@ edited out of the xfail entry. When `--impl` leaves a listed check out (the cons
 never runs with one language), an `XPASS` is reported without failing the run. A malformed
 xfail entry is an error like any other.
 
-At the current pins four cases are expected failures: `rra_ecg_top_region_w150` (CONF-33)
-fails in Java, R and Python (see [RRA region checks](#rra-region-checks); the three spans
-agree, so its consensus check passes), and three cases fail on R only until jmotif-R 1.5.0:
-`saxvsm_cosine_oov` (R-30), `saxvsm_tfidf_numeric_labels` (R-31) and
-`repair_reserved_tokens` (R-29).
+At the current pins six cases account for nine expected failures.
+`rra_ecg_top_region_w150` (CONF-33) fails in Java, R and Python; the three spans agree, so
+its consensus check passes (see [RRA region checks](#rra-region-checks)). Until jmotif-R
+1.5.0, R fails `saxvsm_cosine_oov` and `saxvsm_cbf_near_tie` (R-30),
+`saxvsm_tfidf_numeric_labels` (R-31) and `repair_reserved_tokens` (R-29). Until saxpy
+2.6.0, Python fails `saxvsm_cbf_tie` and `saxvsm_cbf_near_tie` (PY-33).
 
 ## Regenerating goldens
 
